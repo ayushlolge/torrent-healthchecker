@@ -51,6 +51,9 @@ func TestParseRejectsInvalidOrAmbiguousMagnet(t *testing.T) {
 		{"bad length", "magnet:?xt=urn:btih:1234", ErrInvalidInfoHash},
 		{"bad encoding", "magnet:?xt=urn:btih:" + strings.Repeat("z", 40), ErrInvalidInfoHash},
 		{"conflicting hashes", "magnet:?xt=urn:btih:" + strings.Repeat("0", 40) + "&xt=urn:btih:" + strings.Repeat("1", 40), ErrConflictingHashes},
+		{"non-empty host", "magnet://evil.example/?xt=urn:btih:" + strings.Repeat("01", 20), ErrInvalidURI},
+		{"non-empty path", "magnet:/foo?xt=urn:btih:" + strings.Repeat("01", 20), ErrInvalidURI},
+		{"non-empty fragment", "magnet:?xt=urn:btih:" + strings.Repeat("01", 20) + "#frag", ErrInvalidURI},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

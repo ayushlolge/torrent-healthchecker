@@ -30,7 +30,7 @@ type Magnet struct {
 // Other exact-topic namespaces, such as BitTorrent v2 BTMH, are ignored for now.
 func Parse(raw string) (Magnet, error) {
 	u, err := url.Parse(raw)
-	if err != nil || !strings.EqualFold(u.Scheme, "magnet") || u.Opaque != "" {
+	if err != nil || !strings.EqualFold(u.Scheme, "magnet") || u.Opaque != "" || u.User != nil || u.Host != "" || u.Path != "" || u.Fragment != "" {
 		return Magnet{}, ErrInvalidURI
 	}
 	values, err := url.ParseQuery(u.RawQuery)

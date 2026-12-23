@@ -12,9 +12,6 @@ import (
 	"time"
 )
 
-const maxPiece = 4 << 20
-const blockSize = 16 << 10
-
 type Trial struct {
 	Peer         string `json:",omitempty"`
 	Source       string `json:",omitempty"`
@@ -137,30 +134,6 @@ func transfer(ctx context.Context, address string, hash [20]byte, m Metadata, in
 		return 0, errors.New("peer did not confirm the selected piece")
 	}
 	return receivePiece(c, index, length, m.Hashes[index*20:index*20+20], requested, 4, state.unchoked)
-}
-
-func frame(c io.Reader, maxLen uint32) ([]byte, error) {
-	var head [4]byte
-	if _, err := io.ReadFull(c, head[:]); err != nil {
-		return nil, err
-	}
-	n := binary.BigEndian.Uint32(head[:])
-	if n > maxLen {
-		return nil, errors.New("peer frame exceeds limit")
-	}
-	b := make([]byte, n)
-	read, err := io.ReadFull(c, b)
-	return b[:read], err
-}
-func sendFrame(c io.Writer, b []byte) error {
-	p := make([]byte, 4+len(b))
-	binary.BigEndian.PutUint32(p, uint32(len(b)))
-	copy(p[4:], b)
-	n, err := c.Write(p)
-	if err == nil && n != len(p) {
-		return io.ErrShortWrite
-	}
-	return err
 }
 
 // receivePiece permits a bounded number of requests for one piece at a time.

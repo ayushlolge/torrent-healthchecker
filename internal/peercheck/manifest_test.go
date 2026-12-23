@@ -1,7 +1,9 @@
 package peercheck
 
 import (
+	"bytes"
 	"crypto/sha1"
+	"errors"
 	"math"
 	"testing"
 
@@ -44,6 +46,90 @@ func TestManifestStructure(t *testing.T) {
 			valid := name == "valid single" || name == "valid multi"
 			if (err == nil) != valid {
 				t.Fatalf("valid=%v error=%v", valid, err)
+			}
+		})
+	}
+}
+
+func TestManifestHardening(t *testing.T) {
+	digest := sha1.Sum([]byte("data"))
+
+	t.Run("private torrent returns ErrPrivateTorrent", func(t *testing.T) {
+		raw, err := bencode.Marshal(map[string]any{
+			"name":         "fixture",
+			"length":       4,
+			"piece length": 4,
+			"pieces":       digest[:],
+			"private":      1,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = PublicInfo(raw)
+		if !errors.Is(err, ErrPrivateTorrent) {
+			t.Fatalf("PublicInfo() error = %v, want ErrPrivateTorrent", err)
+		}
+	})
+
+	t.Run("deeply nested info dict rejected", func(t *testing.T) {
+		// Depth > 32: 40 nested lists inside an extra field in the info dict.
+		nested := append(bytes.Repeat([]byte("l"), 40), bytes.Repeat([]byte("e"), 40)...)
+		base, err := bencode.Marshal(map[string]any{
+			"name":         "fixture",
+			"length":       4,
+			"piece length": 4,
+			"pieces":       digest[:],
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Inject "5:extra" + nested before final 'e' of root dict.
+		raw := make([]byte, 0, len(base)+len("5:extra")+len(nested))
+		raw = append(raw, base[:len(base)-1]...)
+		raw = append(raw, "5:extra"...)
+		raw = append(raw, nested...)
+		raw = append(raw, 'e')
+
+		if _, err := PublicInfo(raw); err == nil {
+			t.Fatal("expected deeply nested bencode payload to be rejected")
+		}
+	})
+
+	badPaths := []struct {
+		name     string
+		path     []string
+		pathUtf8 []string
+	}{
+		{"dotdot", []string{".."}, nil},
+		{"nested dotdot", []string{"dir", "..", "file"}, nil},
+		{"dot", []string{"."}, nil},
+		{"empty segment", []string{""}, nil},
+		{"forward slash", []string{"a/b"}, nil},
+		{"backslash", []string{`a\b`}, nil},
+		{"nul byte", []string{"a\x00b"}, nil},
+		{"utf8 dotdot", []string{"safe.txt"}, []string{"..", "evil.txt"}},
+	}
+
+	for _, tc := range badPaths {
+		t.Run("path "+tc.name, func(t *testing.T) {
+			file := map[string]any{
+				"length": 4,
+				"path":   tc.path,
+			}
+			if tc.pathUtf8 != nil {
+				file["path.utf-8"] = tc.pathUtf8
+			}
+			raw, err := bencode.Marshal(map[string]any{
+				"name":         "fixture",
+				"piece length": 4,
+				"pieces":       digest[:],
+				"files":        []any{file},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := PublicInfo(raw); err == nil {
+				t.Fatalf("expected invalid path %#v (utf8 %#v) to be rejected", tc.path, tc.pathUtf8)
 			}
 		})
 	}
