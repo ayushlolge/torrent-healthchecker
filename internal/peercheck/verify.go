@@ -12,6 +12,11 @@ import (
 	"time"
 )
 
+const (
+	maxVerifyFrames  = 2048
+	maxVerifyControl = 1024
+)
+
 type Trial struct {
 	Peer         string `json:",omitempty"`
 	Source       string `json:",omitempty"`
@@ -47,7 +52,33 @@ func (m Metadata) EligiblePieces() int {
 }
 func has(field []byte, i int) bool { return i/8 < len(field) && field[i/8]&(128>>uint(i%8)) != 0 }
 
-func (r Report) Verify(parent context.Context, hash [20]byte, m Metadata) (result Trial) {
+func isCompleteField(field []byte, numPieces int) bool {
+	if numPieces <= 0 {
+		return false
+	}
+	fullBytes := numPieces / 8
+	rem := numPieces % 8
+	need := (numPieces + 7) / 8
+	if len(field) < need {
+		return false
+	}
+	for i := 0; i < fullBytes; i++ {
+		if field[i] != 0xff {
+			return false
+		}
+	}
+	if rem > 0 {
+		mask := byte(0xff << uint(8-rem))
+		return field[fullBytes]&mask == mask
+	}
+	return true
+}
+
+func (r Report) Verify(parent context.Context, hash [20]byte, m Metadata) Trial {
+	return r.verify(parent, hash, m, dialPublicPeer)
+}
+
+func (r Report) verify(parent context.Context, hash [20]byte, m Metadata, dial func(context.Context, string) (net.Conn, error)) (result Trial) {
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
@@ -78,7 +109,7 @@ func (r Report) Verify(parent context.Context, hash [20]byte, m Metadata) (resul
 		previous = address
 		length := int(min(m.PieceLength, m.Total-int64(index)*m.PieceLength))
 		result.Peer = address
-		received, err := transfer(ctx, address, hash, m, index, length, &result.Requested)
+		received, err := transfer(ctx, address, hash, m, index, length, &result.Requested, dial)
 		result.Received += received
 		if err == nil {
 			result.Status, result.Detail = "piece verified", ""
@@ -93,32 +124,49 @@ func (r Report) Verify(parent context.Context, hash [20]byte, m Metadata) (resul
 }
 
 func (r Report) pickPiece(ctx context.Context, m Metadata, skip string) (int, string) {
-	best, index, address := len(r.sources)+1, -1, ""
-	for i := 0; i < len(m.Hashes)/20 && ctx.Err() == nil; i++ {
+	numPieces := len(m.Hashes) / 20
+	complete := make([]bool, len(r.sources))
+	for s, src := range r.sources {
+		complete[s] = isCompleteField(src.field, numPieces)
+	}
+	bestComplete, completeIdx, completeAddr := 0, -1, ""
+	bestFallback, fallbackIdx, fallbackAddr := 0, -1, ""
+	for i := 0; i < numPieces && ctx.Err() == nil; i++ {
 		if min(m.PieceLength, m.Total-int64(i)*m.PieceLength) > maxPiece {
 			continue
 		}
-		count, peer := 0, ""
-		for _, source := range r.sources {
-			if has(source.field, i) {
-				count++
-				if source.address != skip && peer == "" {
-					peer = source.address
-				}
+		count := 0
+		completePeer, anyPeer := "", ""
+		for s, src := range r.sources {
+			if !has(src.field, i) {
+				continue
+			}
+			count++
+			if src.address == skip {
+				continue
+			}
+			if complete[s] && completePeer == "" {
+				completePeer = src.address
+			}
+			if anyPeer == "" {
+				anyPeer = src.address
 			}
 		}
-		if peer != "" && count < best {
-			best, index, address = count, i, peer
-			if count == 1 {
-				break
-			}
+		if completePeer != "" && count > bestComplete {
+			bestComplete, completeIdx, completeAddr = count, i, completePeer
+		}
+		if anyPeer != "" && count > bestFallback {
+			bestFallback, fallbackIdx, fallbackAddr = count, i, anyPeer
 		}
 	}
-	return index, address
+	if completeIdx >= 0 {
+		return completeIdx, completeAddr
+	}
+	return fallbackIdx, fallbackAddr
 }
 
-func transfer(ctx context.Context, address string, hash [20]byte, m Metadata, index, length int, requested *int) (int, error) {
-	c, err := (&net.Dialer{}).DialContext(ctx, "tcp", address)
+func transfer(ctx context.Context, address string, hash [20]byte, m Metadata, index, length int, requested *int, dial func(context.Context, string) (net.Conn, error)) (int, error) {
+	c, err := dial(ctx, address)
 	if err != nil {
 		return 0, err
 	}
@@ -129,7 +177,7 @@ func transfer(ctx context.Context, address string, hash [20]byte, m Metadata, in
 	c.SetDeadline(deadline)
 	var id [20]byte
 	rand.Read(id[:])
-	state := exchangeState(c, hash, id, len(m.Hashes)/20)
+	state := exchangeStateWithDeadline(c, hash, id, len(m.Hashes)/20, deadline)
 	if !has(state.field, index) {
 		return 0, errors.New("peer did not confirm the selected piece")
 	}
@@ -148,7 +196,7 @@ func receivePiece(c io.ReadWriter, index, size int, want []byte, requested *int,
 	data := make([]byte, size)
 	pending := make(map[int]int, window)
 	next := 0
-	for messages := 0; messages < 1024; messages++ {
+	for frames, control := 0, 0; frames < maxVerifyFrames && control < maxVerifyControl; frames++ {
 		for unchoked && len(pending) < window && next < size {
 			length := min(blockSize, size-next)
 			req := make([]byte, 13)
@@ -171,8 +219,13 @@ func receivePiece(c io.ReadWriter, index, size int, want []byte, requested *int,
 			return received, err
 		}
 		if len(b) == 0 {
+			control++
 			continue
 		}
+		if b[0] == 4 {
+			continue
+		}
+		control++
 		switch b[0] {
 		case 0:
 			if len(b) != 1 {

@@ -143,7 +143,7 @@ func fixtureTrial(t *testing.T, mode string) Trial {
 			}
 		}()
 	}
-	result := r.Verify(ctx, [20]byte{4}, meta)
+	result := r.verify(ctx, [20]byte{4}, meta, localTestDial)
 	size := len(data)
 	want, count := "inconclusive", 0
 	if mode == "valid" || mode == "retry" {
@@ -222,5 +222,76 @@ func TestDecisionBenchmark(t *testing.T) {
 				t.Logf("%s choice=%d first_verified=%s fixture_completed=%v extra_requested=%d inconclusive_checks=%d", method, chosen+1, firstVerified, complete, extra, inconclusive)
 			}
 		})
+	}
+}
+
+func TestPickPiecePrefersCompletePeerAndMaxRedundancy(t *testing.T) {
+	meta := Metadata{Total: 12, PieceLength: 4, Hashes: make([]byte, 3*20)}
+	ctx := context.Background()
+
+	// Complete peer (0xe0) must be preferred over count==1 partial peer (0x80).
+	withComplete := Report{
+		sources: []source{
+			{"1.1.1.1:6881", []byte{0x80}}, // piece 0 only (partial)
+			{"1.1.1.2:6881", []byte{0xc0}}, // pieces 0,1 (partial)
+			{"1.1.1.3:6881", []byte{0xe0}}, // pieces 0,1,2 (complete)
+		},
+	}
+	idx, addr := withComplete.pickPiece(ctx, meta, "")
+	if idx != 0 || addr != "1.1.1.3:6881" {
+		t.Fatalf("expected complete peer for piece 0, got idx=%d addr=%s", idx, addr)
+	}
+	// Skipping the complete peer falls back to highest redundancy (piece 0 or 1 count==2).
+	idx, addr = withComplete.pickPiece(ctx, meta, "1.1.1.3:6881")
+	if idx != 0 || addr != "1.1.1.1:6881" {
+		t.Fatalf("expected fallback to highest-redundancy piece 0, got idx=%d addr=%s", idx, addr)
+	}
+
+	// Without complete peers, pick highest redundancy (piece 2 count==3, NOT piece 0 count==1).
+	partialsOnly := Report{
+		sources: []source{
+			{"1.1.1.1:6881", []byte{0xa0}}, // pieces 0,2
+			{"1.1.1.2:6881", []byte{0x60}}, // pieces 1,2
+			{"1.1.1.3:6881", []byte{0x20}}, // piece 2
+		},
+	}
+	idx, addr = partialsOnly.pickPiece(ctx, meta, "")
+	if idx != 2 || addr != "1.1.1.1:6881" {
+		t.Fatalf("expected highest-redundancy piece 2, got idx=%d addr=%s", idx, addr)
+	}
+}
+
+func TestReceivePieceSurvivesHaveBurst(t *testing.T) {
+	var response bytes.Buffer
+	sendFrame(&response, []byte{1})
+	for i := 0; i < 1200; i++ {
+		h := make([]byte, 5)
+		h[0] = 4
+		binary.BigEndian.PutUint32(h[1:], uint32(i))
+		sendFrame(&response, h)
+	}
+	data := []byte("data")
+	want := sha1.Sum(data)
+	body := append(make([]byte, 9), data...)
+	body[0] = 7
+	sendFrame(&response, body)
+	requested := 0
+	received, err := receivePiece(&wire{Reader: bytes.NewReader(response.Bytes())}, 0, len(data), want[:], &requested, 4, false)
+	if err != nil || requested != len(data) || received != len(data) {
+		t.Fatalf("expected piece transfer to survive 1200 Have frames: err=%v req=%d rec=%d", err, requested, received)
+	}
+}
+
+func TestVerifyRejectsLoopbackAddress(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	sum := sha1.Sum([]byte("data"))
+	r := Report{sources: []source{{listener.Addr().String(), []byte{128}}}}
+	trial := r.Verify(context.Background(), [20]byte{1}, Metadata{4, 4, sum[:]})
+	if trial.Status == "piece verified" || trial.Requested != 0 || trial.Received != 0 {
+		t.Fatalf("expected Verify to reject loopback address, got %+v", trial)
 	}
 }

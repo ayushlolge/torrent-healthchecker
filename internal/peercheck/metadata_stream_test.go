@@ -31,7 +31,7 @@ func TestMetadataStreamReturnsBeforeDiscoveryEndsAndJoinsLosers(t *testing.T) {
 	}()
 	for _, port := range []int{1, 2} {
 		select {
-		case incoming <- discovery.Peer{IP: "192.0.2.1", Port: port}:
+		case incoming <- discovery.Peer{IP: "1.1.1.1", Port: port}:
 		case <-time.After(time.Second):
 			t.Fatal("metadata did not consume an arriving endpoint")
 		}
@@ -56,20 +56,27 @@ func TestMetadataStreamReturnsBeforeDiscoveryEndsAndJoinsLosers(t *testing.T) {
 func TestMetadataStreamDeduplicatesCapsAndCancels(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	incoming := make(chan discovery.Peer, 20)
+	incoming := make(chan discovery.Peer, 40)
 	incoming <- discovery.Peer{IP: "127.0.0.1", Port: 1}
+	incoming <- discovery.Peer{IP: "::ffff:1.1.1.1", Port: 6881}
 	incoming <- endpoint(1)
-	for i := 1; i <= 16; i++ {
+	for i := 1; i <= 32; i++ {
 		incoming <- endpoint(i)
 	}
 	close(incoming)
-	started := make(chan struct{}, 8)
-	var active, count atomic.Int32
+	started := make(chan struct{}, 24)
+	var active, peak, count atomic.Int32
 	done := make(chan []byte, 1)
 	go func() {
 		done <- fetchInfoStream(ctx, incoming, func(ctx context.Context, p discovery.Peer) []byte {
 			count.Add(1)
-			active.Add(1)
+			cur := active.Add(1)
+			for {
+				prev := peak.Load()
+				if cur <= prev || peak.CompareAndSwap(prev, cur) {
+					break
+				}
+			}
 			defer active.Add(-1)
 			deadline, ok := ctx.Deadline()
 			if !ok || time.Until(deadline) < 3*time.Second {
@@ -84,14 +91,18 @@ func TestMetadataStreamDeduplicatesCapsAndCancels(t *testing.T) {
 		select {
 		case <-started:
 		case <-time.After(time.Second):
-			t.Fatal("expected eight distinct public metadata requests")
+			t.Fatal("expected eight concurrent distinct public metadata requests")
 		}
+	}
+	time.Sleep(50 * time.Millisecond)
+	if peak.Load() > 8 {
+		t.Fatalf("metadata concurrency exceeded 8: %d", peak.Load())
 	}
 	cancel()
 	select {
 	case raw := <-done:
 		if raw != nil || active.Load() != 0 || count.Load() != 8 {
-			t.Fatal("cancellation leaked requests or exceeded the sample", raw, active.Load(), count.Load())
+			t.Fatal("cancellation leaked requests or exceeded concurrency", raw, active.Load(), count.Load())
 		}
 	case <-time.After(time.Second):
 		t.Fatal("metadata cancellation did not join requests")

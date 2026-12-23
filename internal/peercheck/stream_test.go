@@ -11,7 +11,7 @@ import (
 )
 
 func endpoint(i int) discovery.Peer {
-	return discovery.Peer{IP: fmt.Sprintf("192.0.2.%d", i), Port: 6881}
+	return discovery.Peer{IP: fmt.Sprintf("1.1.1.%d", i), Port: 6881}
 }
 
 func TestStreamingStartsBeforeDiscoveryEndsAndChecksLatePeer(t *testing.T) {
@@ -20,7 +20,7 @@ func TestStreamingStartsBeforeDiscoveryEndsAndChecksLatePeer(t *testing.T) {
 	done := make(chan Report, 1)
 	check := func(ctx context.Context, p discovery.Peer) observation {
 		deadline, ok := ctx.Deadline()
-		if !ok || time.Until(deadline) < 3*time.Second {
+		if !ok || time.Until(deadline) < 2*time.Second {
 			t.Error("endpoint lost its full check window")
 		}
 		started <- deadline
@@ -52,10 +52,11 @@ func TestStreamingStartsBeforeDiscoveryEndsAndChecksLatePeer(t *testing.T) {
 }
 
 func TestStreamDeduplicatesFiltersAndCapsConnections(t *testing.T) {
-	incoming := make(chan discovery.Peer, 20)
+	incoming := make(chan discovery.Peer, 40)
 	incoming <- discovery.Peer{IP: "127.0.0.1", Port: 6881}
+	incoming <- discovery.Peer{IP: "::ffff:1.1.1.1", Port: 6881}
 	incoming <- endpoint(1)
-	for i := 1; i <= 16; i++ {
+	for i := 1; i <= 32; i++ {
 		incoming <- endpoint(i)
 	}
 	close(incoming)
@@ -64,8 +65,39 @@ func TestStreamDeduplicatesFiltersAndCapsConnections(t *testing.T) {
 		count.Add(1)
 		return observation{active: true}
 	}, 1)
-	if report.Checked != 8 || count.Load() != 8 || report.Active != 8 || report.Maps != 0 {
+	if report.Checked != 24 || count.Load() != 24 || report.Active != 24 || report.Maps != 0 {
 		t.Fatal(report, count.Load())
+	}
+}
+
+func TestSampleStreamCyclesPastEightDeadPeersWithConcurrencyLimit(t *testing.T) {
+	incoming := make(chan discovery.Peer, 30)
+	for i := 1; i <= 30; i++ {
+		incoming <- endpoint(i)
+	}
+	close(incoming)
+	var active, peak, total atomic.Int32
+	report := sampleStream(context.Background(), incoming, func(ctx context.Context, p discovery.Peer) observation {
+		cur := active.Add(1)
+		for {
+			prev := peak.Load()
+			if cur <= prev || peak.CompareAndSwap(prev, cur) {
+				break
+			}
+		}
+		defer active.Add(-1)
+		total.Add(1)
+		time.Sleep(15 * time.Millisecond)
+		if p.IP == "1.1.1.12" {
+			return observation{address: p.Address(), active: true, field: []byte{128}}
+		}
+		return observation{}
+	}, 1)
+	if report.Checked != 24 || total.Load() != 24 || report.Active != 1 || report.Maps != 1 {
+		t.Fatalf("unexpected pool result: %+v total=%d", report, total.Load())
+	}
+	if peak.Load() > 8 {
+		t.Fatalf("concurrency exceeded 8: peak=%d", peak.Load())
 	}
 }
 

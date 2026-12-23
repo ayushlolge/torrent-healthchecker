@@ -7,14 +7,26 @@ import (
 	"crypto/sha1"
 	"fmt"
 	"io"
-	"net"
 	"time"
 
 	"github.com/anacrolix/torrent/bencode"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/bencodeguard"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/netutil"
 )
 
-// FetchInfo retrieves only the raw info dictionary from up to eight peers.
+const (
+	maxMetadataPeers      = 24
+	maxMetadataConcurrent = 8
+	metadataPeerTimeout   = 4 * time.Second
+	maxExtHandshakeFrame  = 64 << 10
+	maxMetadataDataFrame  = blockSize + 4096
+	metadataWindow        = 4
+	maxMetadataFrames     = 2048
+	maxMetadataControl    = 32
+)
+
+// FetchInfo retrieves only the raw info dictionary from up to 24 public peers.
 func FetchInfo(parent context.Context, hash [20]byte, peers []discovery.Peer) []byte {
 	incoming := make(chan discovery.Peer, len(peers))
 	for _, peer := range peers {
@@ -25,8 +37,9 @@ func FetchInfo(parent context.Context, hash [20]byte, peers []discovery.Peer) []
 }
 
 // FetchInfoStream starts metadata requests as DHT endpoints arrive. Each of at
-// most eight distinct public endpoints receives four seconds from its arrival.
-// A validated response cancels and joins other requests before returning.
+// most 24 distinct canonical public endpoints receives four seconds from its
+// arrival, with at most eight concurrent dials. A validated response cancels
+// and joins other requests before returning.
 func FetchInfoStream(parent context.Context, hash [20]byte, incoming <-chan discovery.Peer) []byte {
 	return FetchInfoStreamChecked(parent, hash, incoming).Bytes
 }
@@ -41,7 +54,11 @@ type InfoResult struct {
 // cancelling and joining other requests before returning either outcome.
 func FetchInfoStreamChecked(parent context.Context, hash [20]byte, incoming <-chan discovery.Peer) InfoResult {
 	return fetchInfoResultStream(parent, incoming, func(ctx context.Context, p discovery.Peer) InfoResult {
-		c, err := (&net.Dialer{}).DialContext(ctx, "tcp", p.Address())
+		canonical, ok := netutil.ParseCanonicalPeer(p.IP, p.Port)
+		if !ok {
+			return InfoResult{}
+		}
+		c, err := dialPublicPeer(ctx, canonical)
 		if err != nil {
 			return InfoResult{}
 		}
@@ -63,33 +80,59 @@ func fetchInfoStream(parent context.Context, incoming <-chan discovery.Peer, che
 func fetchInfoResultStream(parent context.Context, incoming <-chan discovery.Peer, check func(context.Context, discovery.Peer) InfoResult) InfoResult {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
-	results := make(chan InfoResult, 8)
-	seen := make(map[string]bool, 8)
+	results := make(chan InfoResult, maxMetadataConcurrent)
+	seen := make(map[string]bool, maxMetadataPeers)
+	queue := make([]discovery.Peer, 0, maxMetadataPeers)
 	pending := 0
 	var info InfoResult
 	completed := false
 	cancelled := ctx.Done()
-	for incoming != nil || pending > 0 {
+
+	start := func(p discovery.Peer) {
+		pending++
+		go func() {
+			peerCtx, stop := context.WithTimeout(ctx, metadataPeerTimeout)
+			defer stop()
+			results <- check(peerCtx, p)
+		}()
+	}
+
+	for incoming != nil || pending > 0 || (len(queue) > 0 && ctx.Err() == nil) {
+		for pending < maxMetadataConcurrent && len(queue) > 0 && ctx.Err() == nil {
+			p := queue[0]
+			queue = queue[1:]
+			start(p)
+		}
+		if ctx.Err() != nil {
+			incoming, cancelled, queue = nil, nil, nil
+		}
+		if incoming == nil && pending == 0 {
+			break
+		}
 		select {
 		case <-cancelled:
-			incoming, cancelled = nil, nil
+			incoming, cancelled, queue = nil, nil, nil
 		case p, ok := <-incoming:
 			if !ok {
 				incoming = nil
 				continue
 			}
-			if ctx.Err() != nil || !publicPeer(p) || seen[p.Address()] {
+			if ctx.Err() != nil {
+				incoming, cancelled, queue = nil, nil, nil
 				continue
 			}
-			seen[p.Address()] = true
-			pending++
-			go func() {
-				peerCtx, stop := context.WithTimeout(ctx, 4*time.Second)
-				defer stop()
-				results <- check(peerCtx, p)
-			}()
-			if len(seen) == 8 {
+			canonical, valid := netutil.ParseCanonicalPeer(p.IP, p.Port)
+			if !valid || seen[canonical] {
+				continue
+			}
+			seen[canonical] = true
+			if len(seen) == maxMetadataPeers {
 				incoming = nil
+			}
+			if pending < maxMetadataConcurrent {
+				start(p)
+			} else {
+				queue = append(queue, p)
 			}
 		case result := <-results:
 			pending--
@@ -97,7 +140,7 @@ func fetchInfoResultStream(parent context.Context, incoming <-chan discovery.Pee
 				completed = true
 				info = result
 				cancel()
-				incoming = nil
+				incoming, cancelled, queue = nil, nil, nil
 			}
 		}
 	}
@@ -117,7 +160,7 @@ func readInfoResult(c io.ReadWriter, hash [20]byte) InfoResult {
 	if _, err := c.Write(hello[:]); err != nil {
 		return InfoResult{}
 	}
-	if _, err := io.ReadFull(c, reply[:]); err != nil || !bytes.Equal(hello[:20], reply[:20]) || reply[25]&16 == 0 || !bytes.Equal(reply[28:48], hash[:]) {
+	if _, err := io.ReadFull(c, reply[:]); err != nil || !bytes.Equal(hello[:20], reply[:20]) || reply[25]&16 == 0 || !bytes.Equal(reply[28:48], hash[:]) || bytes.Equal(reply[48:], hello[48:]) {
 		return InfoResult{}
 	}
 	if sendFrame(c, append([]byte{20, 0}, []byte("d1:md11:ut_metadatai1eee")...)) != nil {
@@ -125,18 +168,49 @@ func readInfoResult(c io.ReadWriter, hash [20]byte) InfoResult {
 	}
 	var info []byte
 	var remote byte
-	total := 0
-	for range 512 {
-		b, err := frame(c, 2<<20)
+	var got []bool
+	var inFlight map[int]bool
+	total, numPieces, gotCount, nextPiece := 0, 0, 0, 0
+	for frames, control := 0, 0; frames < maxMetadataFrames; frames++ {
+		limit := uint32(maxExtHandshakeFrame)
+		if total > 0 {
+			limit = uint32(maxMetadataDataFrame)
+		}
+		b, err := frame(c, limit)
 		if err != nil {
 			return InfoResult{}
 		}
+		if len(b) == 0 {
+			control++
+			if control > maxMetadataControl {
+				return InfoResult{}
+			}
+			continue
+		}
+		if b[0] == 4 {
+			if len(b) != 5 {
+				return InfoResult{}
+			}
+			continue
+		}
 		if len(b) < 2 || b[0] != 20 {
+			control++
+			if control > maxMetadataControl {
+				return InfoResult{}
+			}
 			continue
 		}
 		switch b[1] {
 		case 0:
 			if total != 0 {
+				return InfoResult{}
+			}
+			if bencodeguard.Validate(b[2:], bencodeguard.Options{
+				MaxBytes:     maxExtHandshakeFrame,
+				MaxDepth:     16,
+				MaxStringLen: maxExtHandshakeFrame,
+				MaxItems:     1024,
+			}) != nil {
 				return InfoResult{}
 			}
 			var ext struct {
@@ -148,23 +222,48 @@ func readInfoResult(c io.ReadWriter, hash [20]byte) InfoResult {
 			}
 			total = ext.Size
 			remote = byte(ext.M["ut_metadata"])
+			numPieces = (total + blockSize - 1) / blockSize
+			info = make([]byte, total)
+			got = make([]bool, numPieces)
+			inFlight = make(map[int]bool, metadataWindow)
 		case 1:
 			if total == 0 {
 				return InfoResult{}
 			}
 			r := bytes.NewReader(b[2:])
-			var msg map[string]int
-			if bencode.NewDecoder(r).Decode(&msg) != nil || msg["msg_type"] != 1 || msg["total_size"] != total {
+			var msg struct {
+				MsgType   *int `bencode:"msg_type"`
+				Piece     *int `bencode:"piece"`
+				TotalSize *int `bencode:"total_size"`
+			}
+			if bencode.NewDecoder(r).Decode(&msg) != nil || msg.MsgType == nil {
 				return InfoResult{}
 			}
-			piece, ok := msg["piece"]
-			if !ok || piece != len(info)/blockSize || r.Len() != min(blockSize, total-len(info)) {
+			if *msg.MsgType == 2 {
 				return InfoResult{}
 			}
-			info = append(info, b[len(b)-r.Len():]...)
-			if len(info) == total {
+			if *msg.MsgType != 1 || msg.Piece == nil || msg.TotalSize == nil || *msg.TotalSize != total {
+				return InfoResult{}
+			}
+			piece := *msg.Piece
+			if piece < 0 || piece >= numPieces || got[piece] || !inFlight[piece] {
+				return InfoResult{}
+			}
+			offset := piece * blockSize
+			wantLen := min(blockSize, total-offset)
+			if r.Len() != wantLen {
+				return InfoResult{}
+			}
+			copy(info[offset:offset+wantLen], b[len(b)-r.Len():])
+			delete(inFlight, piece)
+			got[piece] = true
+			gotCount++
+			if gotCount == numPieces {
 				if sha1.Sum(info) != hash {
 					return InfoResult{}
+				}
+				if err := bencodeguard.Validate(info, bencodeguard.DefaultOptions()); err != nil {
+					return InfoResult{Err: fmt.Errorf("rejected matching torrent metadata: %w", err)}
 				}
 				if _, err := PublicInfo(info); err != nil {
 					return InfoResult{Err: fmt.Errorf("rejected matching torrent metadata: %w", err)}
@@ -172,10 +271,19 @@ func readInfoResult(c io.ReadWriter, hash [20]byte) InfoResult {
 				return InfoResult{Bytes: info}
 			}
 		default:
+			control++
+			if control > maxMetadataControl {
+				return InfoResult{}
+			}
 			continue
 		}
-		if sendFrame(c, append([]byte{20, remote}, []byte(fmt.Sprintf("d8:msg_typei0e5:piecei%dee", len(info)/blockSize))...)) != nil {
-			return InfoResult{}
+		for len(inFlight) < metadataWindow && nextPiece < numPieces {
+			req := fmt.Sprintf("d8:msg_typei0e5:piecei%dee", nextPiece)
+			if sendFrame(c, append([]byte{20, remote}, []byte(req)...)) != nil {
+				return InfoResult{}
+			}
+			inFlight[nextPiece] = true
+			nextPiece++
 		}
 	}
 	return InfoResult{}

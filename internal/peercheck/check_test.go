@@ -3,7 +3,10 @@ package peercheck
 import (
 	"bytes"
 	"crypto/sha1"
+	"encoding/binary"
+	"net"
 	"testing"
+	"time"
 )
 
 func TestNegotiatedHaveAllAndEarlyUnchoke(t *testing.T) {
@@ -147,5 +150,113 @@ func TestSinglyAdvertisedPieces(t *testing.T) {
 	union = report.observe(union, true, source{"fourth", []byte{0x30}}, 4)
 	if report.Singles != 0 || !bytes.Equal(union, []byte{0xf0}) {
 		t.Fatal(report)
+	}
+}
+
+func TestFastExtensionMessagesSkippedCleanly(t *testing.T) {
+	hello := make([]byte, 68)
+	copy(hello, "\x13BitTorrent protocol")
+	hello[27], hello[28], hello[48] = 4, 7, 1
+	var input bytes.Buffer
+	input.Write(hello)
+	suggest := make([]byte, 5)
+	suggest[0] = 13
+	binary.BigEndian.PutUint32(suggest[1:], 0)
+	reject := make([]byte, 13)
+	reject[0] = 16
+	allowed := make([]byte, 5)
+	allowed[0] = 17
+	binary.BigEndian.PutUint32(allowed[1:], 2)
+	sendFrame(&input, suggest)
+	sendFrame(&input, reject)
+	sendFrame(&input, allowed)
+	sendFrame(&input, []byte{5, 0xa0, 0x00})
+	state := exchangeState(&wire{Reader: bytes.NewReader(input.Bytes())}, [20]byte{7}, [20]byte{}, 9)
+	if !state.active || state.kind != 5 || !bytes.Equal(state.field, []byte{0xa0, 0x00}) {
+		t.Fatalf("expected Fast Extension messages skipped before bitfield, got %+v", state)
+	}
+}
+
+func TestLazyBitfieldHaveNoneFollowedByHave(t *testing.T) {
+	build := func() []byte {
+		hello := make([]byte, 68)
+		copy(hello, "\x13BitTorrent protocol")
+		hello[27], hello[28], hello[48] = 4, 7, 1
+		var input bytes.Buffer
+		input.Write(hello)
+		sendFrame(&input, []byte{15}) // Have None
+		for _, idx := range []uint32{0, 8} {
+			h := make([]byte, 5)
+			h[0] = 4
+			binary.BigEndian.PutUint32(h[1:], idx)
+			sendFrame(&input, h)
+		}
+		return input.Bytes()
+	}
+	state := exchangeState(&wire{Reader: bytes.NewReader(build())}, [20]byte{7}, [20]byte{}, 9)
+	if !state.active || state.kind != 5 || !bytes.Equal(state.field, []byte{0x80, 0x80}) {
+		t.Fatalf("expected sparse partial bitfield after Have None + Have, got %+v", state)
+	}
+
+	pending := exchangeState(&wire{Reader: bytes.NewReader(build())}, [20]byte{7}, [20]byte{}, PendingPieceCount)
+	if !pending.active || pending.kind != 5 || len(pending.haves) != 2 {
+		t.Fatalf("expected PendingPieceCount to retain lazy Have indices, got %+v", pending)
+	}
+	report := Report{Checked: 1, Active: 1, pendingMaps: []observation{{address: "1.1.1.1:6881", active: true, kind: pending.kind, haves: pending.haves}}}
+	report = report.WithPieceCount(9)
+	if report.Maps != 1 || report.Complete != 0 || report.Covered != 2 {
+		t.Fatalf("expected WithPieceCount to turn retained Have indices into partial map, got %+v", report)
+	}
+
+	// Verify bounded wait + restored deadline over a live pipe.
+	client, server := net.Pipe()
+	defer client.Close()
+	defer server.Close()
+	origDeadline := time.Now().Add(2 * time.Second)
+	client.SetDeadline(origDeadline)
+	server.SetDeadline(origDeadline)
+	go func() {
+		var req [68]byte
+		if _, err := server.Read(req[:]); err != nil {
+			return
+		}
+		// Drain client frames (e.g. our Have None) concurrently so net.Pipe doesn't block.
+		go func() {
+			var sink [64]byte
+			for {
+				if _, err := server.Read(sink[:]); err != nil {
+					return
+				}
+			}
+		}()
+		server.Write(build())
+	}()
+	start := time.Now()
+	live := exchangeStateWithDeadline(client, [20]byte{7}, [20]byte{}, 9, origDeadline)
+	elapsed := time.Since(start)
+	if !live.active || live.kind != 5 || !bytes.Equal(live.field, []byte{0x80, 0x80}) {
+		t.Fatalf("live lazy bitfield failed: %+v", live)
+	}
+	if elapsed > 1200*time.Millisecond {
+		t.Fatalf("lazy bitfield follow-up waited too long: %s", elapsed)
+	}
+}
+
+func TestExchangeResilientToHaveBurst(t *testing.T) {
+	hello := make([]byte, 68)
+	copy(hello, "\x13BitTorrent protocol")
+	hello[28], hello[48] = 7, 1
+	var input bytes.Buffer
+	input.Write(hello)
+	for i := 0; i < 1200; i++ {
+		h := make([]byte, 5)
+		h[0] = 4
+		binary.BigEndian.PutUint32(h[1:], uint32(i%9))
+		sendFrame(&input, h)
+	}
+	sendFrame(&input, []byte{5, 0xff, 0x80})
+	state := exchangeState(&wire{Reader: bytes.NewReader(input.Bytes())}, [20]byte{7}, [20]byte{}, 9)
+	if !state.active || state.kind != 5 || !bytes.Equal(state.field, []byte{0xff, 0x80}) {
+		t.Fatalf("expected exchangeState to survive 1200 Have frames, got %+v", state)
 	}
 }
