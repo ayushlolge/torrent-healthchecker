@@ -1,0 +1,130 @@
+{
+  "captured_at": "2026-12-04T17:11:00.123765+00:00",
+  "query": "Sintel 720p",
+  "candidates": [
+    {
+      "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+      "fileUrl": "magnet:?xt=urn:btih:150922BCE30A1091E347741EBBF96072593A69B4&dn=Sintel.2010.720p.WEB.H264-CLASSiCALHD&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+      "fileSize": 380905448,
+      "nbSeeders": 5,
+      "nbLeechers": 9,
+      "siteUrl": "https://thepiratebay.org",
+      "engineName": "piratebay",
+      "descrLink": "https://thepiratebay.org/description.php?id=79925846",
+      "provider_observed_at": "2026-12-04T17:06:57.461556+00:00",
+      "provider_selected_at": "2026-12-04T17:06:57.523840+00:00"
+    },
+    {
+      "fileName": "Sintel (2010) BRRip 720p x264 -MitZep",
+      "fileUrl": "magnet:?xt=urn:btih:AFB2C3F4EE0901947219E69997E95CD7280CA2D7&dn=Sintel+%282010%29+BRRip+720p+x264+-MitZep&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+      "fileSize": 122284044,
+      "nbSeeders": 0,
+      "nbLeechers": 1,
+      "siteUrl": "https://thepiratebay.org",
+      "engineName": "piratebay",
+      "descrLink": "https://thepiratebay.org/description.php?id=6228163",
+      "provider_observed_at": "2026-12-04T17:06:57.461556+00:00",
+      "provider_selected_at": "2026-12-04T17:06:57.557218+00:00"
+    }
+  ],
+  "observations": [
+    {
+      "report": {
+        "dht_responses": 8,
+        "discovery_timed_out": true,
+        "eligible_trial_pieces": 1,
+        "endpoints": 3,
+        "file_count": 7,
+        "files": [
+          {
+            "path": "classicalhd-sintel.2010.en-720p.mkv",
+            "length": 377380783
+          },
+          {
+            "path": "classicalhd-sintel.2010.en-720p.nfo",
+            "length": 9038
+          },
+          {
+            "path": "Screens/screen0001.png",
+            "length": 447486
+          },
+          {
+            "path": "Screens/screen0002.png",
+            "length": 502292
+          },
+          {
+            "path": "Screens/screen0003.png",
+            "length": 1420595
+          },
+          {
+            "path": "Screens/screen0004.png",
+            "length": 1145125
+          },
+          {
+            "path": "Torrent Downloaded From     UIndex.org      .txt",
+            "length": 129
+          }
+        ],
+        "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+        "metadata_name": "www.UIndex.org    -    Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+        "metadata_source": "peer",
+        "nodes_contacted": 19,
+        "peer_limit_reached": false,
+        "piece_length": 8388608,
+        "pieces": 46,
+        "routing_nodes": 18,
+        "sample": {
+          "Checked": 3,
+          "Active": 1,
+          "Maps": 1,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 380905448,
+        "traversal_complete": false
+      },
+      "checked_at": "2026-12-04T17:11:12.339880+00:00",
+      "transfer": "Awaiting verification",
+      "availability": "0/46 pieces advertised, 0 reported complete, 1/3 answered, 0 pieces advertised by only one sampled peer"
+    },
+    {
+      "report": {
+        "dht_responses": 18,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": null,
+        "endpoints": 1,
+        "file_count": 0,
+        "files": null,
+        "hash": "afb2c3f4ee0901947219e69997e95cd7280ca2d7",
+        "metadata_name": "",
+        "metadata_source": "unknown",
+        "nodes_contacted": 25,
+        "peer_limit_reached": false,
+        "piece_length": 0,
+        "pieces": 0,
+        "routing_nodes": 18,
+        "sample": {
+          "Checked": 1,
+          "Active": 0,
+          "Maps": 0,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 0,
+        "traversal_complete": true
+      },
+      "checked_at": "2026-12-04T17:11:12.339880+00:00",
+      "transfer": "Awaiting metadata",
+      "availability": "coverage unknown, 0 reported complete, 0/1 answered"
+    }
+  ],
+  "shortlist_version": 1,
+  "chosen": {
+    "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+    "fileUrl": "magnet:?xt=urn:btih:150922BCE30A1091E347741EBBF96072593A69B4&dn=Sintel.2010.720p.WEB.H264-CLASSiCALHD&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+    "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+    "added_at": "2026-12-04T17:11:12.495951+00:00"
+  }
+}

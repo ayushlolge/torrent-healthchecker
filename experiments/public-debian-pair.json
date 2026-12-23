@@ -1,0 +1,541 @@
+{
+  "query": "Debian 13.8.0 amd64 installer",
+  "observed_date": "2026-12-01",
+  "acceptance_criteria": "Install the same stable Debian 13.8.0 release on an internet-connected amd64 PC; standard netinst or DVD-1 media both acceptable; no education, Mac, source-only, or different-architecture images",
+  "identity_validation": "Official metadata downloaded and validated with the Go helper; both hashes agree with LinuxTracker detail pages",
+  "listed_estimate_source": "https://linuxtracker.org/torrents/?category=&page=5&q=o",
+  "listed_estimate_freshness": "Retrieved from the web search cache on December 1; marked crawled four days ago. Direct catalog requests returned HTTP 403. These are not freshly scraped counts. Both estimates come from the same listing snapshot.",
+  "metadata_link_source": "Official Debian metadata links replace unavailable catalog download links; original catalog detail links are retained separately. Torrent identity is checked by hash.",
+  "candidates": [
+    {
+      "fileName": "debian-13.8.0-amd64-netinst.iso",
+      "fileUrl": "https://cdimage.debian.org/debian-cd/13.8.0/amd64/bt-cd/debian-13.8.0-amd64-netinst.iso.torrent",
+      "fileSize": -1,
+      "nbSeeders": 11,
+      "nbLeechers": 0,
+      "siteUrl": "https://linuxtracker.org/",
+      "descrLink": "https://linuxtracker.org/torrents/e75a1a6b922815d64cfa9b8904208d3a85143495/",
+      "expected_info_hash": "e75a1a6b922815d64cfa9b8904208d3a85143495"
+    },
+    {
+      "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+      "fileUrl": "https://cdimage.debian.org/debian-cd/13.8.0/amd64/bt-dvd/debian-13.8.0-amd64-DVD-1.iso.torrent",
+      "fileSize": -1,
+      "nbSeeders": 13,
+      "nbLeechers": 0,
+      "siteUrl": "https://linuxtracker.org/",
+      "descrLink": "https://linuxtracker.org/torrents/b5641b50d87b711136979587924e52778339e700/",
+      "expected_info_hash": "b5641b50d87b711136979587924e52778339e700"
+    }
+  ],
+  "ranking_benchmark_history": [
+    {
+      "checker": {
+        "choice": "debian-13.8.0-amd64-netinst.iso",
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 15259,
+        "extra_check_bytes": 262144,
+        "observed_check_payload_bytes": 262144,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": 24.109,
+        "reference_completed_seconds": null
+      },
+      "highest_listed": {
+        "choice": "debian-13.8.0-amd64-DVD-1.iso",
+        "hash": "b5641b50d87b711136979587924e52778339e700",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 18074,
+        "extra_check_bytes": 0,
+        "observed_check_payload_bytes": 0,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": 24.1,
+        "reference_completed_seconds": null
+      },
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "unique": 2,
+        "first_result_ms": 10935,
+        "ranking_ms": 10936,
+        "candidates": [
+          {
+            "selected_index": 1,
+            "finished_ms": 10935,
+            "checked": 0,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 0,
+            "finished_ms": 10935,
+            "checked": 0,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          }
+        ]
+      },
+      "shared_discovery": true,
+      "proposed": {
+        "choice": "debian-13.8.0-amd64-netinst.iso",
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 15259,
+        "extra_check_bytes": 262144,
+        "observed_check_payload_bytes": 262144,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": 24.109,
+        "reference_completed_seconds": null
+      },
+      "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+      "listed_count_tie": false,
+      "observations": [
+        {
+          "name": "debian-13.8.0-amd64-netinst.iso",
+          "seeds": 11,
+          "sample": {
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 3032,
+            "endpoints": 0,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-netinst.iso",
+                "length": 794820608
+              }
+            ],
+            "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+            "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 4,
+            "piece_length": 262144,
+            "pieces": 3032,
+            "routing_nodes": 0,
+            "sample": {
+              "Checked": 0,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 794820608
+          },
+          "trial": {
+            "Source": "web seed",
+            "Status": "piece verified",
+            "Detail": "",
+            "Requested": 262144,
+            "Received": 262144,
+            "Milliseconds": 4323
+          }
+        },
+        {
+          "name": "debian-13.8.0-amd64-DVD-1.iso",
+          "seeds": 13,
+          "sample": {
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 15124,
+            "endpoints": 0,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-DVD-1.iso",
+                "length": 3964551168
+              }
+            ],
+            "hash": "b5641b50d87b711136979587924e52778339e700",
+            "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 4,
+            "piece_length": 262144,
+            "pieces": 15124,
+            "routing_nodes": 0,
+            "sample": {
+              "Checked": 0,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 3964551168
+          },
+          "trial": {
+            "Source": "web seed",
+            "Status": "piece verified",
+            "Detail": "",
+            "Requested": 262144,
+            "Received": 262144,
+            "Milliseconds": 7138
+          }
+        }
+      ],
+      "checker_trial_outcome": "tie",
+      "qbittorrent": {
+        "e75a1a6b922815d64cfa9b8904208d3a85143495": {
+          "first_piece_seconds": 24.109,
+          "completed_seconds": null
+        },
+        "b5641b50d87b711136979587924e52778339e700": {
+          "first_piece_seconds": 24.1,
+          "completed_seconds": null
+        }
+      },
+      "outcome": "both selected results started",
+      "proposed_outcome": "both selected results started",
+      "observation_check_requested_bytes": 524288,
+      "observation_check_received_bytes": 524288
+    },
+    {
+      "checker": {
+        "choice": "debian-13.8.0-amd64-DVD-1.iso",
+        "hash": "b5641b50d87b711136979587924e52778339e700",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 16181,
+        "extra_check_bytes": 262144,
+        "observed_check_payload_bytes": 262144,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "highest_listed": {
+        "choice": "debian-13.8.0-amd64-DVD-1.iso",
+        "hash": "b5641b50d87b711136979587924e52778339e700",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 16181,
+        "extra_check_bytes": 0,
+        "observed_check_payload_bytes": 0,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "observation_check_requested_bytes": 524288,
+      "observation_check_received_bytes": 524288,
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "unique": 2,
+        "first_result_ms": 11594,
+        "ranking_ms": 13058,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 11594,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 13056,
+            "checked": 8,
+            "responding": 2,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ]
+      },
+      "shared_discovery": true,
+      "proposed": {
+        "choice": "debian-13.8.0-amd64-DVD-1.iso",
+        "hash": "b5641b50d87b711136979587924e52778339e700",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 16181,
+        "extra_check_bytes": 262144,
+        "observed_check_payload_bytes": 262144,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+      "listed_count_tie": false,
+      "observations": [
+        {
+          "name": "debian-13.8.0-amd64-netinst.iso",
+          "seeds": 11,
+          "sample": {
+            "dht_responses": 8,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 3032,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-netinst.iso",
+                "length": 794820608
+              }
+            ],
+            "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+            "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 14,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 3032,
+            "routing_nodes": 12,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 1,
+              "Covered": 3032,
+              "Singles": 3032
+            },
+            "size": 794820608,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Source": "peer",
+            "Status": "piece verified",
+            "Detail": "",
+            "Requested": 262144,
+            "Received": 262144,
+            "Milliseconds": 3866
+          }
+        },
+        {
+          "name": "debian-13.8.0-amd64-DVD-1.iso",
+          "seeds": 13,
+          "sample": {
+            "dht_responses": 7,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 15124,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-DVD-1.iso",
+                "length": 3964551168
+              }
+            ],
+            "hash": "b5641b50d87b711136979587924e52778339e700",
+            "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 20,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 15124,
+            "routing_nodes": 12,
+            "sample": {
+              "Checked": 8,
+              "Active": 2,
+              "Maps": 2,
+              "Complete": 2,
+              "Covered": 15124,
+              "Singles": 0
+            },
+            "size": 3964551168,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Source": "peer",
+            "Status": "piece verified",
+            "Detail": "",
+            "Requested": 262144,
+            "Received": 262144,
+            "Milliseconds": 3123
+          }
+        }
+      ],
+      "checker_trial_outcome": "tie",
+      "qbittorrent": {
+        "e75a1a6b922815d64cfa9b8904208d3a85143495": {
+          "first_piece_seconds": null,
+          "completed_seconds": null
+        },
+        "b5641b50d87b711136979587924e52778339e700": {
+          "first_piece_seconds": null,
+          "completed_seconds": null
+        }
+      },
+      "outcome": "neither selected result started",
+      "proposed_outcome": "neither selected result started"
+    }
+  ],
+  "ranking_benchmark": {
+    "checker": {
+      "choice": "debian-13.8.0-amd64-DVD-1.iso",
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "verified": true,
+      "estimated_ms_to_first_verified_piece": 16181,
+      "extra_check_bytes": 262144,
+      "observed_check_payload_bytes": 262144,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "highest_listed": {
+      "choice": "debian-13.8.0-amd64-DVD-1.iso",
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "verified": true,
+      "estimated_ms_to_first_verified_piece": 16181,
+      "extra_check_bytes": 0,
+      "observed_check_payload_bytes": 0,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "observation_check_requested_bytes": 524288,
+    "observation_check_received_bytes": 524288,
+    "comparison_metrics": {
+      "workers": 3,
+      "selected": 2,
+      "unique": 2,
+      "first_result_ms": 11594,
+      "ranking_ms": 13058,
+      "candidates": [
+        {
+          "selected_index": 0,
+          "finished_ms": 11594,
+          "checked": 8,
+          "responding": 1,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 1,
+          "finished_ms": 13056,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ]
+    },
+    "shared_discovery": true,
+    "proposed": {
+      "choice": "debian-13.8.0-amd64-DVD-1.iso",
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "verified": true,
+      "estimated_ms_to_first_verified_piece": 16181,
+      "extra_check_bytes": 262144,
+      "observed_check_payload_bytes": 262144,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+    "listed_count_tie": false,
+    "observations": [
+      {
+        "name": "debian-13.8.0-amd64-netinst.iso",
+        "seeds": 11,
+        "sample": {
+          "dht_responses": 8,
+          "discovery_timed_out": false,
+          "eligible_trial_pieces": 3032,
+          "endpoints": 64,
+          "file_count": 1,
+          "files": [
+            {
+              "path": "debian-13.8.0-amd64-netinst.iso",
+              "length": 794820608
+            }
+          ],
+          "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+          "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 14,
+          "peer_limit_reached": true,
+          "piece_length": 262144,
+          "pieces": 3032,
+          "routing_nodes": 12,
+          "sample": {
+            "Checked": 8,
+            "Active": 1,
+            "Maps": 1,
+            "Complete": 1,
+            "Covered": 3032,
+            "Singles": 3032
+          },
+          "size": 794820608,
+          "traversal_complete": false
+        },
+        "trial": {
+          "Source": "peer",
+          "Status": "piece verified",
+          "Detail": "",
+          "Requested": 262144,
+          "Received": 262144,
+          "Milliseconds": 3866
+        }
+      },
+      {
+        "name": "debian-13.8.0-amd64-DVD-1.iso",
+        "seeds": 13,
+        "sample": {
+          "dht_responses": 7,
+          "discovery_timed_out": false,
+          "eligible_trial_pieces": 15124,
+          "endpoints": 64,
+          "file_count": 1,
+          "files": [
+            {
+              "path": "debian-13.8.0-amd64-DVD-1.iso",
+              "length": 3964551168
+            }
+          ],
+          "hash": "b5641b50d87b711136979587924e52778339e700",
+          "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 20,
+          "peer_limit_reached": true,
+          "piece_length": 262144,
+          "pieces": 15124,
+          "routing_nodes": 12,
+          "sample": {
+            "Checked": 8,
+            "Active": 2,
+            "Maps": 2,
+            "Complete": 2,
+            "Covered": 15124,
+            "Singles": 0
+          },
+          "size": 3964551168,
+          "traversal_complete": false
+        },
+        "trial": {
+          "Source": "peer",
+          "Status": "piece verified",
+          "Detail": "",
+          "Requested": 262144,
+          "Received": 262144,
+          "Milliseconds": 3123
+        }
+      }
+    ],
+    "checker_trial_outcome": "tie",
+    "qbittorrent": {
+      "e75a1a6b922815d64cfa9b8904208d3a85143495": {
+        "first_piece_seconds": null,
+        "completed_seconds": null
+      },
+      "b5641b50d87b711136979587924e52778339e700": {
+        "first_piece_seconds": null,
+        "completed_seconds": null
+      }
+    },
+    "outcome": "neither selected result started",
+    "proposed_outcome": "neither selected result started"
+  },
+  "interpretation": "The latest repeat found advertised complete copies in both samples and verified a piece from a real peer for each. Both ranking rules and the listed-count baseline chose DVD-1. Neither isolated qBittorrent reference delivered a complete piece within 40 seconds in this repeat. This is not an accuracy win. The earlier run with successful reference starts is retained in history.",
+  "interpretation_history": [
+    {
+      "benchmark_index": 0,
+      "text": "Both accepted alternatives delivered hash-verified pieces and independently started in qBittorrent. Both peer-coverage samples were unknown. The checker and experimental rule used stable input order, while listed estimates favored DVD-1. This run is not evidence that either ranking is more accurate; full completion is unmeasured."
+    }
+  ]
+}

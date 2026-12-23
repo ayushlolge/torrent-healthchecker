@@ -1,0 +1,32 @@
+{
+  "highest_listed": {
+    "abstentions": 0,
+    "fully_observed": 0,
+    "incomplete_observations": 0,
+    "later_working_alternative": 0,
+    "fraction_with_later_working_alternative": null,
+    "evaluable_recommendations": 1,
+    "chosen_started_in_followup": 0,
+    "only_alternative_started_in_followup": 0
+  },
+  "compare_only": {
+    "abstentions": 1,
+    "fully_observed": 1,
+    "incomplete_observations": 0,
+    "later_working_alternative": 0,
+    "fraction_with_later_working_alternative": 0.0,
+    "evaluable_recommendations": 0,
+    "chosen_started_in_followup": 0,
+    "only_alternative_started_in_followup": 0
+  },
+  "checker": {
+    "abstentions": 1,
+    "fully_observed": 1,
+    "incomplete_observations": 0,
+    "later_working_alternative": 0,
+    "fraction_with_later_working_alternative": 0.0,
+    "evaluable_recommendations": 0,
+    "chosen_started_in_followup": 0,
+    "only_alternative_started_in_followup": 0
+  }
+}

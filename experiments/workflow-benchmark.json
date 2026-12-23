@@ -1,0 +1,148 @@
+[
+  {
+    "case": "public-film-720p-don-pair.json",
+    "round": 1,
+    "order": [
+      "highest_listed",
+      "checker"
+    ],
+    "highest_listed": {
+      "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+      "decision_seconds": 0.0,
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "trials": [],
+      "comparison_metrics": null,
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "outcome": "window elapsed"
+    },
+    "checker": {
+      "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+      "decision_seconds": 22.131,
+      "check_payload_requested": 524288,
+      "check_payload_received": 524288,
+      "trials": [
+        {
+          "Source": "peer",
+          "Status": "piece verified",
+          "Detail": "",
+          "Requested": 524288,
+          "Received": 524288,
+          "Milliseconds": 13010
+        }
+      ],
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 4445,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 4445,
+            "checked": 0,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 9084,
+            "checked": 8,
+            "responding": 3,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ],
+        "ranking_ms": 9091
+      },
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": 27.074,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": 50.569,
+      "decision_to_completion_seconds": null,
+      "outcome": "started"
+    },
+    "first_piece_outcome": "neither started within the decision window",
+    "decision_window_seconds": 40
+  },
+  {
+    "case": "public-debian-pair.json",
+    "round": 1,
+    "order": [
+      "checker",
+      "highest_listed"
+    ],
+    "checker": {
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "decision_seconds": 23.346,
+      "check_payload_requested": 262144,
+      "check_payload_received": 262144,
+      "trials": [
+        {
+          "Source": "peer",
+          "Status": "piece verified",
+          "Detail": "",
+          "Requested": 262144,
+          "Received": 262144,
+          "Milliseconds": 8041
+        }
+      ],
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 6443,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 6443,
+            "checked": 1,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 15270,
+            "checked": 8,
+            "responding": 3,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ],
+        "ranking_ms": 15272
+      },
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "outcome": "window elapsed"
+    },
+    "highest_listed": {
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "decision_seconds": 0.0,
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "trials": [],
+      "comparison_metrics": null,
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "outcome": "window elapsed"
+    },
+    "first_piece_outcome": "neither started within the decision window",
+    "decision_window_seconds": 40
+  }
+]

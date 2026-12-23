@@ -1,0 +1,209 @@
+{
+  "highest_listed": {
+    "recorded_arms": 1,
+    "eligible_searches": 1,
+    "eligibility_unrecorded": 0,
+    "recommendations": 1,
+    "submissions": 1,
+    "native_starts_within_deadline": 0,
+    "native_starts_per_eligible_search": 0.0,
+    "native_starts_per_submission": 0.0,
+    "late_native_starts": 0,
+    "abstentions_by_reason": {},
+    "failures_by_reason": {},
+    "verification_effects": {},
+    "decision_seconds": [
+      0.0
+    ],
+    "decision_statistics": {
+      "count": 1,
+      "median": 0.0,
+      "minimum": 0.0,
+      "maximum": 0.0
+    },
+    "check_payload_requested": 0,
+    "requested_byte_statistics": {
+      "count": 1,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "unknown_count": 0
+    },
+    "check_payload_received": 0,
+    "received_byte_statistics": {
+      "count": 1,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "unknown_count": 0
+    }
+  },
+  "compare_only": {
+    "recorded_arms": 1,
+    "eligible_searches": 1,
+    "eligibility_unrecorded": 0,
+    "recommendations": 0,
+    "submissions": 0,
+    "native_starts_within_deadline": 0,
+    "native_starts_per_eligible_search": 0.0,
+    "native_starts_per_submission": null,
+    "late_native_starts": 0,
+    "abstentions_by_reason": {
+      "No clear winner": 1
+    },
+    "failures_by_reason": {},
+    "verification_effects": {},
+    "decision_seconds": [
+      12.927
+    ],
+    "decision_statistics": {
+      "count": 1,
+      "median": 12.927,
+      "minimum": 12.927,
+      "maximum": 12.927
+    },
+    "check_payload_requested": 0,
+    "requested_byte_statistics": {
+      "count": 1,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "unknown_count": 0
+    },
+    "check_payload_received": 0,
+    "received_byte_statistics": {
+      "count": 1,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "unknown_count": 0
+    },
+    "versus_highest_listed": {
+      "scoreable_pairs": 0,
+      "cells": {
+        "checker_only": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        },
+        "listed_only": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        },
+        "both": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        },
+        "neither": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        }
+      },
+      "unscored_reasons": {
+        "checker abstained": 1
+      },
+      "abstention_reasons": {
+        "checker": {
+          "No clear winner": 1
+        },
+        "listed": {}
+      },
+      "both_started_checker_minus_listed_seconds": [],
+      "both_started_difference_statistics": {
+        "count": 0,
+        "median": null,
+        "minimum": null,
+        "maximum": null
+      },
+      "both_started_timing_outcomes": {}
+    }
+  },
+  "checker": {
+    "recorded_arms": 1,
+    "eligible_searches": 1,
+    "eligibility_unrecorded": 0,
+    "recommendations": 0,
+    "submissions": 0,
+    "native_starts_within_deadline": 0,
+    "native_starts_per_eligible_search": 0.0,
+    "native_starts_per_submission": null,
+    "late_native_starts": 0,
+    "abstentions_by_reason": {
+      "No clear winner": 1
+    },
+    "failures_by_reason": {},
+    "verification_effects": {
+      "still undecided": 1
+    },
+    "decision_seconds": [
+      12.179
+    ],
+    "decision_statistics": {
+      "count": 1,
+      "median": 12.179,
+      "minimum": 12.179,
+      "maximum": 12.179
+    },
+    "check_payload_requested": 0,
+    "requested_byte_statistics": {
+      "count": 1,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "unknown_count": 0
+    },
+    "check_payload_received": 0,
+    "received_byte_statistics": {
+      "count": 1,
+      "median": 0,
+      "minimum": 0,
+      "maximum": 0,
+      "unknown_count": 0
+    },
+    "versus_highest_listed": {
+      "scoreable_pairs": 0,
+      "cells": {
+        "checker_only": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        },
+        "listed_only": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        },
+        "both": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        },
+        "neither": {
+          "total": 0,
+          "same_hash": 0,
+          "different_hash": 0
+        }
+      },
+      "unscored_reasons": {
+        "checker abstained": 1
+      },
+      "abstention_reasons": {
+        "checker": {
+          "No clear winner": 1
+        },
+        "listed": {}
+      },
+      "both_started_checker_minus_listed_seconds": [],
+      "both_started_difference_statistics": {
+        "count": 0,
+        "median": null,
+        "minimum": null,
+        "maximum": null
+      },
+      "both_started_timing_outcomes": {}
+    }
+  }
+}

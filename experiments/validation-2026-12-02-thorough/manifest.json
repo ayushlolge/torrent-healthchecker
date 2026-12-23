@@ -1,0 +1,429 @@
+{
+  "created_at": "2026-12-02T04:53:40.747660+00:00",
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "production_source_sha256": {
+    "benchmark.py": "3e4d68a1c035e105dd1a9438db9b540f27117f8cad7cf079c54deda5ea5076ee",
+    "checker_worker.py": "91381dca7add2f8b1bad7a8660caef8d751b7d5c4499ef71ebc74aa64f7ffd42",
+    "cmd/healthchecker/inspect.go": "c41dc58466115e50d13683363ebe02c8a36926cc7a65011d47c3279e12028b99",
+    "cmd/healthchecker/main.go": "9863330df76621968283e14b0cc2f165f8a3527fa113e2c0e65575cb5491bf3d",
+    "cmd/healthchecker/merge.go": "089a225521b03b3b1c3f08efb2efb7744b38d6f98c0ba93a021b3f65956958d9",
+    "cmd/healthchecker/worker.go": "3a2103c3da7fe6fc4741399ec94fc81af37476b91c6574f7ca8f0ce822b1ab3e",
+    "companion.py": "64d4ea362e7c52823c2385de115f3d1035f52e867351a68c9873abf6b2e95bd1",
+    "comparison_timing.py": "3a0f5b3d8188712bf484f86f8096faabb8dbd5ae8553839aeb63aa04e4a73950",
+    "field_reference.py": "9a6bef1d77702c95ea62c0b1ed4e689810aec5e94cddbe210048320a1da87b8a",
+    "go.mod": "fcb597f6dc09aede83474bf4e58d946a69a7307051d9d10a02199aeab9ae4519",
+    "go.sum": "a5c6378b1f2bcc188e52efb1d019c857cdc6abcd4106ba2b0122ca9e81a274bb",
+    "internal/discovery/dht.go": "11abf6914b3118b1f095fa481b17ef802ad7f93b21ae50983fa28c2be5026565",
+    "internal/magnet/magnet.go": "04353a69cef148093aeb1eebb2c770f107557c7ce4b799021f24109a98443fd0",
+    "internal/peercheck/check.go": "aadc09581eb32bcb7074e37309d389a69f991a58b05f770640a5da4d4a4af391",
+    "internal/peercheck/metadata.go": "13000ac03fbf084468d37ba77c60f6e4866a47522dfb95be4a6c3526a77847ab",
+    "internal/peercheck/verify.go": "313af8733d6e012e05eb4da3c8bd9cb18f31206c4d974dad5e06197b299a47c1",
+    "internal/peercheck/webseed.go": "797c9f752efcbe2fc3549c24fcf7df9f4ddbfd801626f988dbcec8a59fcf484c",
+    "live_smoke.py": "a9841b66e295b0c48c9f2860acdb53def63086eaab76335d09a630b7fdae0029",
+    "metadata_probe.py": "2830148b6b5e78fe43deefad94169f55afa16d5f8a1687d660c84a88667c39d7",
+    "network_diagnostic.py": "a0245456fc421ca54831dadba9638fc3d8a425530e38f8a31be4cbfc9bf9bc23",
+    "paired_check.py": "6c920f9ac2c94d30eb22a1de896f0f872ac62bdb87deb83f59ad62d42a00b681",
+    "peer_reference_fixture.py": "b06260043829ea240b07730ae154e09a7f896706d7cc80683af8f10baf0a12f0",
+    "plugin/healthchecker.py": "5e7865e166b1577e0ccd5a241942b25a3fe99bb923b9e0f203e12cd42259f90e",
+    "reference_fixture.py": "1ffbafd628452223f5e95ae24d9eb4cf6d8bac16958808b0fada3342b2885d68",
+    "ui_timing.py": "ab649d5fadc0086743ddcb46d42d86bcb36bff3e4c87c2022615b3083540668e"
+  },
+  "checks": [
+    {
+      "name": "go-environment",
+      "command": [
+        "go",
+        "env",
+        "GOVERSION",
+        "GOOS",
+        "GOARCH",
+        "CGO_ENABLED",
+        "CC"
+      ],
+      "started_at": "2026-12-02T04:53:41.207622+00:00",
+      "exit_code": 0,
+      "seconds": 0.185,
+      "finished_at": "2026-12-02T04:53:41.392558+00:00"
+    },
+    {
+      "name": "dependency-integrity",
+      "command": [
+        "go",
+        "mod",
+        "verify"
+      ],
+      "started_at": "2026-12-02T04:53:41.447777+00:00",
+      "exit_code": 0,
+      "seconds": 12.38,
+      "finished_at": "2026-12-02T04:53:53.827328+00:00"
+    },
+    {
+      "name": "build",
+      "command": [
+        "go",
+        "build",
+        "-o",
+        "healthchecker.exe",
+        "./cmd/healthchecker"
+      ],
+      "started_at": "2026-12-02T04:53:53.898458+00:00",
+      "exit_code": 0,
+      "seconds": 2.073,
+      "finished_at": "2026-12-02T04:53:55.971829+00:00"
+    },
+    {
+      "name": "vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "started_at": "2026-12-02T04:53:56.025398+00:00",
+      "exit_code": 0,
+      "seconds": 6.244,
+      "finished_at": "2026-12-02T04:54:02.269132+00:00"
+    },
+    {
+      "name": "go-suite",
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "-count=1",
+        "-coverprofile=C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\go-coverage.out",
+        "./..."
+      ],
+      "started_at": "2026-12-02T04:54:02.349674+00:00",
+      "exit_code": 0,
+      "seconds": 30.416,
+      "finished_at": "2026-12-02T04:54:32.765411+00:00"
+    },
+    {
+      "name": "go-function-coverage",
+      "command": [
+        "go",
+        "tool",
+        "cover",
+        "-func=C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\go-coverage.out"
+      ],
+      "started_at": "2026-12-02T04:54:32.918252+00:00",
+      "exit_code": 0,
+      "seconds": 2.816,
+      "finished_at": "2026-12-02T04:54:35.734312+00:00"
+    },
+    {
+      "name": "python-suite",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-v"
+      ],
+      "started_at": "2026-12-02T04:54:35.810547+00:00",
+      "exit_code": 0,
+      "seconds": 3.001,
+      "finished_at": "2026-12-02T04:54:38.811498+00:00"
+    },
+    {
+      "name": "adversarial-and-ui",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py",
+        "audit"
+      ],
+      "started_at": "2026-12-02T04:56:10.916477+00:00",
+      "exit_code": 1,
+      "seconds": 6.599,
+      "finished_at": "2026-12-02T04:56:17.515037+00:00"
+    },
+    {
+      "name": "go-repeat",
+      "command": [
+        "go",
+        "test",
+        "-json",
+        "-count=5",
+        "-shuffle=731291",
+        "./..."
+      ],
+      "started_at": "2026-12-02T04:56:30.272818+00:00",
+      "exit_code": 0,
+      "seconds": 46.835,
+      "finished_at": "2026-12-02T04:57:17.108198+00:00"
+    },
+    {
+      "name": "go-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-json",
+        "-count=1",
+        "./..."
+      ],
+      "started_at": "2026-12-02T04:57:17.206766+00:00",
+      "exit_code": 1,
+      "seconds": 88.616,
+      "finished_at": "2026-12-02T04:58:45.823102+00:00"
+    },
+    {
+      "name": "python-repeat",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py",
+        "repeat"
+      ],
+      "started_at": "2026-12-02T04:58:45.902738+00:00",
+      "exit_code": 0,
+      "seconds": 28.06,
+      "finished_at": "2026-12-02T04:59:13.962302+00:00"
+    },
+    {
+      "name": "fuzz-magnet",
+      "command": [
+        "go",
+        "test",
+        "-run=^$",
+        "-fuzz=^FuzzMagnetIdentity$",
+        "-fuzztime=15s",
+        "-parallel=2",
+        "./internal/magnet"
+      ],
+      "started_at": "2026-12-02T04:59:37.849273+00:00",
+      "exit_code": 0,
+      "stdout_log": "fuzz-magnet.stdout.log",
+      "stderr_log": "fuzz-magnet.stderr.log",
+      "seconds": 63.463,
+      "finished_at": "2026-12-02T05:00:41.312775+00:00"
+    },
+    {
+      "name": "fuzz-merge",
+      "command": [
+        "go",
+        "test",
+        "-run=^$",
+        "-fuzz=^FuzzCheckedSources$",
+        "-fuzztime=15s",
+        "-parallel=2",
+        "./cmd/healthchecker"
+      ],
+      "started_at": "2026-12-02T05:00:41.517085+00:00",
+      "exit_code": 0,
+      "stdout_log": "fuzz-merge.stdout.log",
+      "stderr_log": "fuzz-merge.stderr.log",
+      "seconds": 93.102,
+      "finished_at": "2026-12-02T05:02:14.619559+00:00"
+    },
+    {
+      "name": "fuzz-metadata",
+      "command": [
+        "go",
+        "test",
+        "-run=^$",
+        "-fuzz=^FuzzMetadataWire$",
+        "-fuzztime=15s",
+        "-parallel=2",
+        "./internal/peercheck"
+      ],
+      "started_at": "2026-12-02T05:02:14.708081+00:00",
+      "exit_code": 0,
+      "stdout_log": "fuzz-metadata.stdout.log",
+      "stderr_log": "fuzz-metadata.stderr.log",
+      "seconds": 22.85,
+      "finished_at": "2026-12-02T05:02:37.558568+00:00"
+    },
+    {
+      "name": "adversarial-and-ui",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py",
+        "audit"
+      ],
+      "started_at": "2026-12-02T05:03:09.459474+00:00",
+      "exit_code": 1,
+      "stdout_log": "adversarial-and-ui-attempt2.stdout.log",
+      "stderr_log": "adversarial-and-ui-attempt2.stderr.log",
+      "seconds": 6.055,
+      "finished_at": "2026-12-02T05:03:15.514713+00:00"
+    },
+    {
+      "name": "python-line-coverage",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py",
+        "trace"
+      ],
+      "started_at": "2026-12-02T05:03:19.409046+00:00",
+      "exit_code": 0,
+      "stdout_log": "python-line-coverage.stdout.log",
+      "stderr_log": "python-line-coverage.stderr.log",
+      "seconds": 3.004,
+      "finished_at": "2026-12-02T05:03:22.412902+00:00"
+    },
+    {
+      "name": "native-metadata-acceptance",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\native_metadata_probe.py"
+      ],
+      "started_at": "2026-12-02T05:03:27.512003+00:00",
+      "exit_code": 1,
+      "stdout_log": "native-metadata-acceptance.stdout.log",
+      "stderr_log": "native-metadata-acceptance.stderr.log",
+      "seconds": 3.824,
+      "finished_at": "2026-12-02T05:03:31.335647+00:00"
+    },
+    {
+      "name": "native-sources",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "live_smoke.py",
+        "--source-fixture"
+      ],
+      "started_at": "2026-12-02T05:03:31.421212+00:00",
+      "exit_code": 0,
+      "stdout_log": "native-sources.stdout.log",
+      "stderr_log": "native-sources.stderr.log",
+      "seconds": 7.463,
+      "finished_at": "2026-12-02T05:03:38.884455+00:00"
+    },
+    {
+      "name": "native-http-completion",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "live_smoke.py",
+        "--reference-fixture",
+        "--output",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\native-http-completion.json"
+      ],
+      "started_at": "2026-12-02T05:03:38.952689+00:00",
+      "exit_code": 0,
+      "stdout_log": "native-http-completion.stdout.log",
+      "stderr_log": "native-http-completion.stderr.log",
+      "seconds": 8.024,
+      "finished_at": "2026-12-02T05:03:46.976873+00:00"
+    },
+    {
+      "name": "native-tcp-completion",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "live_smoke.py",
+        "--peer-completion-fixture",
+        "--output",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\native-tcp-completion.json"
+      ],
+      "started_at": "2026-12-02T05:03:47.072384+00:00",
+      "exit_code": 0,
+      "stdout_log": "native-tcp-completion.stdout.log",
+      "stderr_log": "native-tcp-completion.stderr.log",
+      "seconds": 9.889,
+      "finished_at": "2026-12-02T05:03:56.961096+00:00"
+    },
+    {
+      "name": "native-seeder",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "live_smoke.py",
+        "--peer-fixture"
+      ],
+      "started_at": "2026-12-02T05:03:57.026121+00:00",
+      "exit_code": 0,
+      "stdout_log": "native-seeder.stdout.log",
+      "stderr_log": "native-seeder.stderr.log",
+      "seconds": 16.904,
+      "finished_at": "2026-12-02T05:04:13.929695+00:00"
+    },
+    {
+      "name": "native-search",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "live_smoke.py"
+      ],
+      "started_at": "2026-12-02T05:04:13.989323+00:00",
+      "exit_code": 0,
+      "stdout_log": "native-search.stdout.log",
+      "stderr_log": "native-search.stderr.log",
+      "seconds": 31.639,
+      "finished_at": "2026-12-02T05:04:45.628679+00:00"
+    },
+    {
+      "name": "strict-python",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "-X",
+        "dev",
+        "-W",
+        "error",
+        "-m",
+        "unittest",
+        "discover",
+        "-v"
+      ],
+      "started_at": "2026-12-02T05:06:26.279315+00:00",
+      "exit_code": 0,
+      "stdout_log": "strict-python.stdout.log",
+      "stderr_log": "strict-python.stderr.log",
+      "seconds": 2.194,
+      "finished_at": "2026-12-02T05:06:28.473811+00:00"
+    },
+    {
+      "name": "native-metadata-acceptance",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+        "-B",
+        "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\native_metadata_probe.py"
+      ],
+      "started_at": "2026-12-02T05:06:28.550082+00:00",
+      "exit_code": 0,
+      "stdout_log": "native-metadata-acceptance-attempt2.stdout.log",
+      "stderr_log": "native-metadata-acceptance-attempt2.stderr.log",
+      "seconds": 4.509,
+      "finished_at": "2026-12-02T05:06:33.058753+00:00"
+    }
+  ],
+  "production_sources_unchanged": true,
+  "helper_sha256": "09841b005f0cecd229d4e494bb567e33c1a94f1a74395a194def38d35732586e",
+  "test_source_sha256": {
+    "test_benchmark.py": "b131864e7dc73a1dc9a6831b284303244bfbffe6d2747db1d591f2cbfb8cf9b5",
+    "test_checker_worker.py": "d8bb687b0e09614863c4a3b758098132c305b01aaca2004fbe87673aae1e984c",
+    "test_companion.py": "8dace18a4bbfe9ff6dbf5cd973a6c6b5d81baca0fba33acd6161b9d8ef0d16a5",
+    "test_comparison.py": "230cd874fb4d8e05002566673888119fce43665af840d7e0fb686dc031e62304",
+    "test_metadata_cache.py": "b978e23d1107f52c12926b9aeb06a09707984b246674a6785c5490a3826e14b5",
+    "test_sources.py": "39613b39a2396a2aabc42bd90da504e08ae677671a4da729c2f88c342a4ff0d4",
+    "internal/discovery/dht_test.go": "dfaf6d439f63e47f40e9016763189b92d90fb17856fae311bcf40c79e27de69a",
+    "internal/discovery/library_test.go": "3fd7c75a1e74fc942cc00463098a9774b2e365d292f813d3b2078581bfbd68ae",
+    "internal/discovery/session_test.go": "7ffe1c9ee7336dccc49a68725923f27d6c07956aac0cc8d23a4804837263ea50",
+    "internal/magnet/fuzz_test.go": "656c62abd47c39740e55eea5dc58aae9d0015cd4db6bfd6fdcab19294bb7df40",
+    "internal/magnet/magnet_test.go": "b60ac67bb116a304d7f4a2c578231b10075d33a376584e8bfe65ee05d5f63a04",
+    "internal/peercheck/check_test.go": "94ff303dc70ff05f20ff4775eadb853155e805b9d7757de8fc4d9e9def12c57c",
+    "internal/peercheck/client_test.go": "a16376dfab23332e700a133adb1fc89c6be5a4ddc5062419dd3caac8760f3f06",
+    "internal/peercheck/metadata_fuzz_test.go": "7c4e2fa992f3af0dbf8f6fc7973bb4aff51e1d0aee2c5af6631c2773c7f5769c",
+    "internal/peercheck/metadata_stream_test.go": "f38f535908b4e45f92939a385f23b5cbfbfd4c49271ccf75d4e790df9b376690",
+    "internal/peercheck/metadata_test.go": "c9e134b6e63b8e192d165cda1a607f64c215fe3ae8821a686ac6ef30b475a9bf",
+    "internal/peercheck/pipeline_test.go": "ca6b304cdcfbe2803b610d62b599acad857d76e5b28617efdba016043489eb35",
+    "internal/peercheck/stream_test.go": "01c51f2f117caa25cc7d903e7208de7f9782611d31a76cc102f4832325dffaad",
+    "internal/peercheck/verify_test.go": "79c9e004662340ccee50b43b511e961521e753bc78502d05092bc3cfe8947460",
+    "internal/peercheck/webseed_test.go": "42a377200a20e75d169db49110ca442636b9a4ba66b0357f4a3630aedcba8aed",
+    "cmd/healthchecker/inspect_test.go": "d9597b16bbefda59d1bc50de722cef596cbb77c72f355e661b06e6a436623424",
+    "cmd/healthchecker/merge_fuzz_test.go": "a499f250638703651503ceae463011eeb32879a5869f21f33995e039ec07cb74",
+    "cmd/healthchecker/merge_test.go": "c936edae54787686396081a3aa5da40e613601ad5121754fc5a752aebd5323fc",
+    "cmd/healthchecker/worker_test.go": "12649311732c8c844e835854efc2c9086a0ec009b93982806f3d1422bdc7487d",
+    "validation-2026-12-02-thorough/audit_checks.py": "53953079714e4e155713b170fad6ede29ba3f9b74aae6146296b051b280e0a90",
+    "validation-2026-12-02-thorough/native_metadata_probe.py": "6419f7cb487ccc807cbbc3a5f1d343741675cdb2265cc380fb8bdbddb340cfb2",
+    "validation-2026-12-02-thorough/run_checks.py": "60290cca98f3cba350a7e4ba70b857849fdc68718881d396991edc83da05aaaa"
+  }
+}

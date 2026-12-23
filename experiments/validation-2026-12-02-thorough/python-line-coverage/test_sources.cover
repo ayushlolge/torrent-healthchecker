@@ -1,0 +1,159 @@
+    1: """Regression and opt-in client checks for the checked metadata add path."""
+    1: import hashlib
+    1: import io
+    1: import json
+    1: import tempfile
+    1: import time
+    1: import unittest
+    1: from pathlib import Path
+    1: from unittest.mock import Mock, patch
+    1: from urllib.parse import urlencode, parse_qs, urlsplit
+       
+    1: import companion
+       
+       
+    1: def compared_fixture(folder, reverse=False):
+    4:     digest = hashlib.sha1(b"data").digest()
+    4:     info = b"d6:lengthi4e4:name4:test12:piece lengthi4e6:pieces20:" + digest + b"e"
+    4:     key = hashlib.sha1(info).hexdigest()
+    4:     torrent = b"d4:info" + info + b"e"
+    4:     tracker = "http://127.0.0.1:1/announce"
+    4:     seed = "http://127.0.0.1:1/test"
+    4:     magnet = "magnet:?" + urlencode([("xt","urn:btih:"+key),("tr",tracker),("ws",seed)])
+    8:     rows = [{"fileName":"magnet result","fileUrl":magnet},
+    4:             {"fileName":"provider result","fileUrl":"https://provider.invalid/current.torrent"}]
+    4:     if reverse:
+    1:         rows.reverse()
+    4:     cache = Path(folder)/"cache"
+    4:     cache.mkdir()
+    4:     (cache/(key+".torrent")).write_bytes(torrent)
+    4:     report = {"hash":key,"pieces":1,"sample":{"Maps":0,"Complete":0,"Active":0}}
+    4:     handle = Mock()
+    4:     handle.attach_metadata.return_value = report
+    4:     opener = Mock()
+    8:     opener.open.side_effect = lambda *a,**k: io.BytesIO(torrent)
+   12:     with patch.object(companion,"METADATA_CACHE",cache), patch("companion.build_opener",return_value=opener), patch("companion.start_session",side_effect=lambda row,args:dict(row,report=report,process=handle)) as sample:
+    8:         result, metrics = companion.compare_candidates(rows,lambda:None)
+    4:     assert sample.call_count == 1 and metrics["unique"] == 1
+    4:     assert len(result) == 1 and result[0]["report"]["hash"] == key
+   20:     assert {r["fileUrl"] for r in result[0]["sources"]} == {r["fileUrl"] for r in rows}
+    4:     return result[0], info, tracker, seed
+       
+       
+    3: @unittest.skipUnless(companion.EXE.exists(),"Build the Go helper first")
+    2: class SourceMergeTests(unittest.TestCase):
+    1:     def test_magnets_without_pinned_bytes_keep_sources_in_both_orders(self):
+    1:         key = "12" * 20
+    6:         magnets = ["magnet:?" + urlencode([("xt", "urn:btih:" + key),
+    2:                    ("tr", f"https://{host}.invalid/announce"),
+    6:                    ("ws", f"https://{host}.invalid/test")]) for host in ("first", "second")]
+    3:         for links in (magnets, magnets[::-1]):
+    4:             row = {"fileUrl": links[0], "report": {"hash": key},
+    6:                    "sources": [{"fileUrl": link} for link in links]}
+    2:             client = Mock()
+    4:             with patch("companion.build_opener", side_effect=AssertionError("provider refetched")):
+    2:                 companion.add_result(client, row, stopped="true")
+    2:             self.assertEqual(client.call.call_count, 1)
+    2:             sent = parse_qs(urlsplit(client.call.call_args.kwargs["urls"]).query)
+    2:             self.assertEqual(sent["xt"], ["urn:btih:" + key])
+    6:             self.assertEqual(set(sent["tr"]), {f"https://{host}.invalid/announce" for host in ("first", "second")})
+    6:             self.assertEqual(set(sent["ws"]), {f"https://{host}.invalid/test" for host in ("first", "second")})
+    2:             self.assertEqual(client.call.call_args.kwargs["stopped"], "true")
+    2:             client.add_metadata.assert_not_called()
+       
+    1:     def test_mismatched_magnet_never_reaches_client(self):
+    3:         for pinned in (False, True):
+    4:             with tempfile.TemporaryDirectory() as folder:
+    2:                 row, _, _, _ = compared_fixture(folder)
+    2:                 if not pinned:
+    1:                     row.pop("_torrent_bytes")
+    1:                     row.pop("_torrent_sources")
+    2:                 row["sources"].append({"fileUrl": "magnet:?xt=urn:btih:" + "00" * 20})
+    2:                 client = Mock()
+    4:                 with self.assertRaises(ValueError):
+    2:                     companion.add_result(client, row, stopped="true")
+    2:                 client.call.assert_not_called()
+    2:                 client.add_metadata.assert_not_called()
+       
+    1:     def test_cached_magnet_and_https_duplicate_keep_sources_in_both_orders(self):
+    3:         for reverse in (False,True):
+    4:             with self.subTest(reverse=reverse), tempfile.TemporaryDirectory() as folder:
+    2:                 row, info, tracker, seed = compared_fixture(folder,reverse)
+                       # This is the previous upload body. The source hints are absent.
+    2:                 self.assertNotIn(tracker.encode(),row["_torrent_bytes"])
+    2:                 self.assertNotIn(seed.encode(),row["_torrent_bytes"])
+    2:                 client = Mock()
+    4:                 with patch("companion.build_opener",side_effect=AssertionError("provider refetched during add")):
+    2:                     companion.add_result(client,row,stopped="true")
+    2:                 metadata = client.add_metadata.call_args.args[0]
+    2:                 self.assertIn(b"4:info"+info,metadata)
+    2:                 self.assertIn(tracker.encode(),metadata)
+    2:                 self.assertIn(seed.encode(),metadata)
+    2:                 client.call.assert_not_called()
+    2:                 self.assertEqual(client.add_metadata.call_args.kwargs,{"stopped":"true"})
+       
+       
+    1: def run_client_fixture(client, folder):
+           """Use only generated metadata and disabled discovery in an owned profile."""
+>>>>>>     client.call("app/setPreferences",json=json.dumps({"dht":False,"pex":False,"lsd":False}))
+>>>>>>     results = []
+>>>>>>     for kind, reverse in ((kind, reverse) for kind in ("pinned", "magnet", "tiers") for reverse in (False, True)):
+>>>>>>         with tempfile.TemporaryDirectory(dir=folder) as temp:
+>>>>>>             row, info, tracker, seed = compared_fixture(temp,reverse)
+>>>>>>             expected_trackers, expected_seeds = [tracker], [seed]
+>>>>>>             if kind == "magnet":
+>>>>>>                 row.pop("_torrent_bytes")
+>>>>>>                 row.pop("_torrent_sources")
+>>>>>>                 extra_tracker = "http://127.0.0.1:2/announce"
+>>>>>>                 extra_seed = "http://127.0.0.1:2/test"
+>>>>>>                 extra = "magnet:?" + urlencode([("xt", "urn:btih:" + row["report"]["hash"]),
+>>>>>>                                                 ("tr", extra_tracker), ("ws", extra_seed)])
+>>>>>>                 links = [row["sources"][0 if not reverse else 1]["fileUrl"], extra]
+>>>>>>                 if reverse:
+>>>>>>                     links.reverse()
+>>>>>>                 row["fileUrl"] = links[0]
+>>>>>>                 row["sources"] = [{"fileUrl": link} for link in links]
+>>>>>>                 expected_trackers.append(extra_tracker)
+>>>>>>                 expected_seeds.append(extra_seed)
+>>>>>>             if kind == "tiers":
+>>>>>>                 def string(value):
+>>>>>>                     return str(len(value)).encode() + b":" + value.encode()
+>>>>>>                 second = "http://127.0.0.1:2/announce"
+>>>>>>                 backup = "http://127.0.0.1:4/announce"
+>>>>>>                 legacy = "http://127.0.0.1:3/announce"
+>>>>>>                 row["_torrent_bytes"] = (b"d8:announce" + string(legacy)
+>>>>>>                     + b"13:announce-listll" + string(tracker) + string(second)
+>>>>>>                     + b"el" + string(backup) + b"ee4:info" + info + b"e")
+>>>>>>                 expected_trackers = [tracker, second, backup]
+>>>>>>             key = row["report"]["hash"]
+>>>>>>             companion.add_result(client,row,stopped="true",savepath=str(Path(temp)/"payload"))
+>>>>>>             for _ in range(40):
+>>>>>>                 items = json.loads(client.call("torrents/info",hashes=key))
+>>>>>>                 if not items:
+>>>>>>                     time.sleep(.1)
+>>>>>>                     continue
+>>>>>>                 trackers = json.loads(client.call("torrents/trackers",hash=key))
+>>>>>>                 seeds = json.loads(client.call("torrents/webseeds",hash=key))
+>>>>>>                 if (items and items[0]["state"] == "stoppedDL"
+>>>>>>                         and set(expected_trackers) <= {t["url"] for t in trackers}
+>>>>>>                         and set(expected_seeds) <= {s["url"] for s in seeds}):
+>>>>>>                     break
+>>>>>>                 time.sleep(.1)
+                   else:
+>>>>>>                 raise AssertionError("Installed client did not retain stopped identity and sources")
+>>>>>>             assert items[0]["hash"] == key and items[0]["downloaded"] == 0
+>>>>>>             tiers = {t["url"]: t["tier"] for t in trackers if t["url"] in expected_trackers}
+>>>>>>             if kind == "tiers":
+>>>>>>                 assert tiers[tracker] == tiers[second] < tiers[backup], tiers
+>>>>>>                 assert legacy not in {t["url"] for t in trackers}
+>>>>>>             results.append({"kind":kind,"reverse":reverse,"hash":key,"state":items[0]["state"],
+>>>>>>                             "tracker_tiers":tiers,"web_seeds_observed":[s["url"] for s in seeds],
+>>>>>>                             "expected_web_seeds":expected_seeds,"downloaded":0})
+>>>>>>             client.call("torrents/delete",hashes=key,deleteFiles="false")
+>>>>>>             for _ in range(40):
+>>>>>>                 if not json.loads(client.call("torrents/info",hashes=key)):
+>>>>>>                     break
+>>>>>>                 time.sleep(.1)
+>>>>>>     print(json.dumps(results,indent=2),flush=True)
+>>>>>>     return results
+       

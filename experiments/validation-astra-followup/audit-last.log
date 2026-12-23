@@ -1,0 +1,16 @@
+test_100_generated_hex_and_base32_identities (__main__.CLIAudit.test_100_generated_hex_and_base32_identities) ... ok
+test_invalid_cli_inputs_and_discovery_bounds (__main__.CLIAudit.test_invalid_cli_inputs_and_discovery_bounds) ... ok
+test_merge_source_validation_and_boundary_limits (__main__.CLIAudit.test_merge_source_validation_and_boundary_limits) ... ok
+test_metadata_rejects_both_single_and_multifile_layouts (__main__.CLIAudit.test_metadata_rejects_both_single_and_multifile_layouts) ... ok
+test_metadata_rejects_empty_file_path (__main__.CLIAudit.test_metadata_rejects_empty_file_path) ... ok
+test_metadata_rejects_negative_file_lengths (__main__.CLIAudit.test_metadata_rejects_negative_file_lengths) ... ok
+test_private_and_corrupt_metadata_rejected_before_discovery (__main__.CLIAudit.test_private_and_corrupt_metadata_rejected_before_discovery) ... ok
+test_worker_rejects_malformed_requests_and_survives (__main__.CLIAudit.test_worker_rejects_malformed_requests_and_survives) ... ok
+test_gui_routing_failure_returns_to_idle (__main__.RealWidgetAudit.test_gui_routing_failure_returns_to_idle) ... ok
+test_real_widgets_selection_comparison_verification_and_repeat_guard (__main__.RealWidgetAudit.test_real_widgets_selection_comparison_verification_and_repeat_guard) ... ok
+test_unknown_provider_count_renders_as_unknown (__main__.RealWidgetAudit.test_unknown_provider_count_renders_as_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 4.309s
+
+OK

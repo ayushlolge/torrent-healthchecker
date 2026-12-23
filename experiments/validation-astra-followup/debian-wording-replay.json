@@ -1,0 +1,10 @@
+[
+  {
+    "round": 1,
+    "message": "Checker received one valid piece \u00b7 debian-13.8.0-amd64-netinst.iso (from peer)\nTransfer untested \u00b7 debian-13.8.0-amd64-DVD-1.iso\nStrongest evidence of finishing \u00b7 debian-13.8.0-amd64-netinst.iso, debian-13.8.0-amd64-DVD-1.iso (equally supported \u00b7 all pieces advertised in each sample)"
+  },
+  {
+    "round": 2,
+    "message": "Checker received one valid piece \u00b7 debian-13.8.0-amd64-netinst.iso (from peer)\nTransfer untested \u00b7 debian-13.8.0-amd64-DVD-1.iso\nStrongest evidence of finishing \u00b7 debian-13.8.0-amd64-netinst.iso, debian-13.8.0-amd64-DVD-1.iso (equally supported \u00b7 all pieces advertised in each sample)"
+  }
+]

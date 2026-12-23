@@ -1,0 +1,54 @@
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker [build failed]
+--- FAIL: TestLibraryUDPDiscoveryDoesNotAnnounce (2.00s)
+    library_test.go:63: real UDP traversal failed: {Peers:[] NodesContacted:1 DHTResponses:0 TraversalComplete:false TimedOut:true PeerLimitReached:false}, <nil>
+FAIL
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery	3.949s
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet	0.775s
+--- FAIL: TestControlledTransfers (7.02s)
+    --- FAIL: TestControlledTransfers/valid (1.00s)
+        verify_test.go:21: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61713: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:1}
+        verify_test.go:21: incorrect observed payload count: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61713: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:1}
+        verify_test.go:21: peer connection leaked
+    --- FAIL: TestControlledTransfers/retry (2.00s)
+        verify_test.go:21: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61715: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:1}
+        verify_test.go:21: incorrect observed payload count: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61715: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:1}
+        verify_test.go:21: peer connection leaked
+        verify_test.go:142: expected first peer to be tried
+    --- FAIL: TestControlledTransfers/corrupt (1.00s)
+        verify_test.go:21: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61723: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:21: incorrect observed payload count: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61723: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:21: peer connection leaked
+    --- FAIL: TestControlledTransfers/silent (1.00s)
+        verify_test.go:21: peer connection leaked
+    --- FAIL: TestControlledTransfers/cancel (1.00s)
+        verify_test.go:21: peer connection leaked
+    --- FAIL: TestControlledTransfers/cancel_pending (1.00s)
+        verify_test.go:21: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61735: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:21: peer connection leaked
+--- FAIL: TestDecisionBenchmark (3.00s)
+    --- FAIL: TestDecisionBenchmark/corrupt-valid (1.00s)
+        verify_test.go:217: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61744: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:217: incorrect observed payload count: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61744: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:217: peer connection leaked
+    --- FAIL: TestDecisionBenchmark/valid-corrupt (1.00s)
+        verify_test.go:217: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61749: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:217: incorrect observed payload count: {Source: Status:inconclusive Detail:dial tcp 127.0.0.1:61749: connectex: An attempt was made to access a socket in a way forbidden by its access permissions. Requested:0 Received:0 Milliseconds:0}
+        verify_test.go:217: peer connection leaked
+    --- FAIL: TestDecisionBenchmark/silent-silent (1.00s)
+        verify_test.go:217: peer connection leaked
+--- FAIL: TestWebSeedPiece (0.00s)
+    --- FAIL: TestWebSeedPiece/valid (0.00s)
+        webseed_test.go:50: {web seed inconclusive Web seed connection failed 0 0 0} 0
+    --- FAIL: TestWebSeedPiece/corrupt (0.00s)
+        webseed_test.go:50: {web seed inconclusive Web seed connection failed 0 0 0} 0
+    --- FAIL: TestWebSeedPiece/ignored_range (0.00s)
+        webseed_test.go:50: {web seed inconclusive Web seed connection failed 0 0 0} 0
+    --- FAIL: TestWebSeedPiece/wrong_range (0.00s)
+        webseed_test.go:50: {web seed inconclusive Web seed connection failed 0 0 0} 0
+    --- FAIL: TestWebSeedPiece/short (0.00s)
+        webseed_test.go:50: {web seed inconclusive Web seed connection failed 0 0 0} 0
+FAIL
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck	14.682s
+FAIL
+# github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker [github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker.test]
+cmd\healthchecker\merge.go:74:3: declared and not used: info

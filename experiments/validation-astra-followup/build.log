@@ -1,0 +1,2 @@
+# github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker
+cmd\healthchecker\merge.go:74:3: declared and not used: info

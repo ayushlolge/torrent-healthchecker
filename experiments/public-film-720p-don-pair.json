@@ -1,0 +1,368 @@
+{
+  "query": "Big Buck Bunny 720p",
+  "source_snapshot": "public-film-screening-all.json",
+  "source_observed_date": "2026-11-30",
+  "acceptance_criteria": "Full Big Buck Bunny film, conventional 2D 720p video; common video containers accepted; no executable files, archives or unsolicited promotional extras",
+  "listed_estimate_freshness": "Original November 30 provider estimates, retained with original links; no fresh catalog counts claimed",
+  "candidates": [
+    {
+      "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+      "fileUrl": "magnet:?xt=urn:btih:A9DF29DE659E590A8AD3CB084407BE38EC2CE4F2&dn=Big%20Buck%20Bunny%20%282008%29%20720p%20Bluray%20nHD%20x264-NhaNc3&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 219538056,
+      "nbSeeders": 1,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=5975688"
+    },
+    {
+      "fileName": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+      "fileUrl": "magnet:?xt=urn:btih:944A0251967AA4CFA96CA63617F874DF03176A0E&dn=Big%20Buck%20Bunny%202008%20720p%20BluRay%20x264-DON%28No%20Rars%29&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 387492860,
+      "nbSeeders": 0,
+      "nbLeechers": 1,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=4701481"
+    }
+  ],
+  "metadata_review": "Both matching public v1 metadata manifests validated. Each contains one MKV file and no ancillary payloads. Resolution and film identity are accepted from the original release descriptions and metadata names; they have not been independently decoded from video payload.",
+  "screening_evidence": "public-film-720p-screening.json",
+  "ranking_benchmark_history": [
+    {
+      "checker": {
+        "choice": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+        "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 23687,
+        "extra_check_bytes": 524288,
+        "observed_check_payload_bytes": 524288,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": 28.448,
+        "reference_completed_seconds": null
+      },
+      "highest_listed": {
+        "choice": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+        "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+        "verified": false,
+        "estimated_ms_to_first_verified_piece": null,
+        "extra_check_bytes": 0,
+        "observed_check_payload_bytes": 0,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "observation_check_requested_bytes": 524288,
+      "observation_check_received_bytes": 524288,
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "unique": 2,
+        "first_result_ms": 8160,
+        "ranking_ms": 11628,
+        "candidates": [
+          {
+            "selected_index": 1,
+            "finished_ms": 8160,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 0,
+            "finished_ms": 11627,
+            "checked": 8,
+            "responding": 2,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ]
+      },
+      "shared_discovery": true,
+      "proposed": {
+        "choice": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+        "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+        "verified": true,
+        "estimated_ms_to_first_verified_piece": 23687,
+        "extra_check_bytes": 524288,
+        "observed_check_payload_bytes": 524288,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": 28.448,
+        "reference_completed_seconds": null
+      },
+      "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+      "listed_count_tie": false,
+      "observations": [
+        {
+          "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "seeds": 1,
+          "sample": {
+            "dht_responses": 9,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 838,
+            "endpoints": 45,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Nishant.BBB.NhaNc3.mkv",
+                "length": 219538056
+              }
+            ],
+            "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+            "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 24,
+            "peer_limit_reached": false,
+            "piece_length": 262144,
+            "pieces": 838,
+            "routing_nodes": 13,
+            "sample": {
+              "Checked": 8,
+              "Active": 2,
+              "Maps": 2,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 219538056,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Status": "inconclusive",
+            "Detail": "No sampled peer advertised an eligible piece",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        },
+        {
+          "name": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+          "seeds": 0,
+          "sample": {
+            "dht_responses": 15,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 740,
+            "endpoints": 11,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Big Buck Bunny 2008 720p BluRay x264-DON.mkv",
+                "length": 387492860
+              }
+            ],
+            "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+            "metadata_name": "Big Buck Bunny 2008 720p BluRay x264-DON",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 28,
+            "peer_limit_reached": false,
+            "piece_length": 524288,
+            "pieces": 740,
+            "routing_nodes": 13,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 0,
+              "Covered": 29,
+              "Singles": 29
+            },
+            "size": 387492860,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Source": "peer",
+            "Status": "piece verified",
+            "Detail": "",
+            "Requested": 524288,
+            "Received": 524288,
+            "Milliseconds": 12059
+          }
+        }
+      ],
+      "checker_trial_outcome": "checker verified",
+      "qbittorrent": {
+        "a9df29de659e590a8ad3cb084407be38ec2ce4f2": {
+          "first_piece_seconds": null,
+          "completed_seconds": null
+        },
+        "944a0251967aa4cfa96ca63617f874df03176a0e": {
+          "first_piece_seconds": 28.448,
+          "completed_seconds": null
+        }
+      },
+      "outcome": "checker choice alone started",
+      "proposed_outcome": "checker choice alone started"
+    }
+  ],
+  "ranking_benchmark": {
+    "checker": {
+      "choice": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+      "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+      "verified": true,
+      "estimated_ms_to_first_verified_piece": 23687,
+      "extra_check_bytes": 524288,
+      "observed_check_payload_bytes": 524288,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": 28.448,
+      "reference_completed_seconds": null
+    },
+    "highest_listed": {
+      "choice": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+      "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+      "verified": false,
+      "estimated_ms_to_first_verified_piece": null,
+      "extra_check_bytes": 0,
+      "observed_check_payload_bytes": 0,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "observation_check_requested_bytes": 524288,
+    "observation_check_received_bytes": 524288,
+    "comparison_metrics": {
+      "workers": 3,
+      "selected": 2,
+      "unique": 2,
+      "first_result_ms": 8160,
+      "ranking_ms": 11628,
+      "candidates": [
+        {
+          "selected_index": 1,
+          "finished_ms": 8160,
+          "checked": 8,
+          "responding": 1,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 0,
+          "finished_ms": 11627,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ]
+    },
+    "shared_discovery": true,
+    "proposed": {
+      "choice": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+      "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+      "verified": true,
+      "estimated_ms_to_first_verified_piece": 23687,
+      "extra_check_bytes": 524288,
+      "observed_check_payload_bytes": 524288,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": 28.448,
+      "reference_completed_seconds": null
+    },
+    "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+    "listed_count_tie": false,
+    "observations": [
+      {
+        "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+        "seeds": 1,
+        "sample": {
+          "dht_responses": 9,
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": 838,
+          "endpoints": 45,
+          "file_count": 1,
+          "files": [
+            {
+              "path": "Nishant.BBB.NhaNc3.mkv",
+              "length": 219538056
+            }
+          ],
+          "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+          "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 24,
+          "peer_limit_reached": false,
+          "piece_length": 262144,
+          "pieces": 838,
+          "routing_nodes": 13,
+          "sample": {
+            "Checked": 8,
+            "Active": 2,
+            "Maps": 2,
+            "Complete": 0,
+            "Covered": 0,
+            "Singles": 0
+          },
+          "size": 219538056,
+          "traversal_complete": false
+        },
+        "trial": {
+          "Status": "inconclusive",
+          "Detail": "No sampled peer advertised an eligible piece",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        }
+      },
+      {
+        "name": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+        "seeds": 0,
+        "sample": {
+          "dht_responses": 15,
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": 740,
+          "endpoints": 11,
+          "file_count": 1,
+          "files": [
+            {
+              "path": "Big Buck Bunny 2008 720p BluRay x264-DON.mkv",
+              "length": 387492860
+            }
+          ],
+          "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+          "metadata_name": "Big Buck Bunny 2008 720p BluRay x264-DON",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 28,
+          "peer_limit_reached": false,
+          "piece_length": 524288,
+          "pieces": 740,
+          "routing_nodes": 13,
+          "sample": {
+            "Checked": 8,
+            "Active": 1,
+            "Maps": 1,
+            "Complete": 0,
+            "Covered": 29,
+            "Singles": 29
+          },
+          "size": 387492860,
+          "traversal_complete": false
+        },
+        "trial": {
+          "Source": "peer",
+          "Status": "piece verified",
+          "Detail": "",
+          "Requested": 524288,
+          "Received": 524288,
+          "Milliseconds": 12059
+        }
+      }
+    ],
+    "checker_trial_outcome": "checker verified",
+    "qbittorrent": {
+      "a9df29de659e590a8ad3cb084407be38ec2ce4f2": {
+        "first_piece_seconds": null,
+        "completed_seconds": null
+      },
+      "944a0251967aa4cfa96ca63617f874df03176a0e": {
+        "first_piece_seconds": 28.448,
+        "completed_seconds": null
+      }
+    },
+    "outcome": "checker choice alone started",
+    "proposed_outcome": "checker choice alone started"
+  },
+  "interpretation": "In this single matched-film run, both checker rules chose the zero-listed-seed DON release, verified a complete 512 KiB piece from a peer, and that reference download produced a piece at 28.448 seconds. The higher-listed alternative produced no complete reference piece within 40 seconds. The checker sample advertised only 29/740 pieces for DON, so full completion remains unmeasured and uncertain. Original provider counts are dated November 30. This demonstrates one first-piece selection success, not a general accuracy advantage or evidence for adopting the experimental rule."
+}

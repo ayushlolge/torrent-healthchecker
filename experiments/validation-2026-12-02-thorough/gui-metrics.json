@@ -1,0 +1,58 @@
+{
+  "simulated_network": true,
+  "real_tk_widgets": true,
+  "metrics": {
+    "workers": 3,
+    "selected": 5,
+    "first_result_ms": 309,
+    "unique": 5,
+    "candidates": [
+      {
+        "selected_index": 0,
+        "finished_ms": 308,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      },
+      {
+        "selected_index": 1,
+        "finished_ms": 309,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      },
+      {
+        "selected_index": 2,
+        "finished_ms": 310,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      },
+      {
+        "selected_index": 3,
+        "finished_ms": 611,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      },
+      {
+        "selected_index": 4,
+        "finished_ms": 611,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      }
+    ],
+    "ranking_ms": 613,
+    "first_visible_ms": 386,
+    "final_visible_ms": 645,
+    "verification_ms": 250,
+    "inconclusive_trials": 0,
+    "first_verified_ms": 895
+  }
+}

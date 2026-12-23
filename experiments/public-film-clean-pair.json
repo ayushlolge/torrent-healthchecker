@@ -1,0 +1,434 @@
+{
+  "observed_date": "2026-11-30",
+  "query": "Big Buck Bunny 1080p",
+  "matching_request": "Full original Big Buck Bunny film in 1080p with surround audio; either container acceptable for this benchmark",
+  "match_status": "Listing titles match; metadata manifests pending",
+  "candidates": [
+    {
+      "fileName": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+      "fileUrl": "magnet:?xt=urn:btih:18543E3527002686C3E369FF92BBD2D6A2DF8A2C&dn=Big_Buck_Bunny_1080p_surround_FrostWire.com.avi&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 928670754,
+      "nbSeeders": 0,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=5552367"
+    },
+    {
+      "fileName": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+      "fileUrl": "magnet:?xt=urn:btih:514FF0B2159607C35DA3A64FE0A702FF6399C79E&dn=Big%20buck%20Bunny%20%5B1080p%20-%20H264%20-%20Aac%205.1%5D%20%5BTntvillage%5D&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 532054719,
+      "nbSeeders": 0,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=5900907"
+    }
+  ],
+  "metadata_probe_history": [
+    {
+      "window_seconds": 8,
+      "source_links": "Original links",
+      "results": [
+        {
+          "name": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+          "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+          "metadata_bytes": 41143,
+          "seconds": 6.697,
+          "status": "metadata verified"
+        },
+        {
+          "name": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+          "status": "metadata unavailable within window"
+        }
+      ],
+      "metadata_backed_peer_samples": [
+        {
+          "name": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+          "report": {
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 2030,
+            "endpoints": 8,
+            "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+            "metadata_name": "Big Buck Bunny - 1080p.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 24,
+            "piece_length": 262144,
+            "pieces": 2030,
+            "routing_nodes": 8,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 532054719
+          }
+        }
+      ],
+      "metadata_connection_limits": {
+        "max_connec": 24,
+        "max_connec_per_torrent": 8
+      },
+      "metadata_client_exit_code": 0
+    }
+  ],
+  "metadata_probe": {
+    "window_seconds": 8,
+    "source_links": "Original links",
+    "results": [
+      {
+        "name": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+        "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+        "metadata_bytes": 41143,
+        "seconds": 6.697,
+        "status": "metadata verified"
+      },
+      {
+        "name": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+        "status": "metadata unavailable within window"
+      }
+    ],
+    "metadata_backed_peer_samples": [
+      {
+        "name": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+        "report": {
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": 2030,
+          "endpoints": 8,
+          "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+          "metadata_name": "Big Buck Bunny - 1080p.mkv",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 24,
+          "piece_length": 262144,
+          "pieces": 2030,
+          "routing_nodes": 8,
+          "sample": {
+            "Checked": 8,
+            "Active": 1,
+            "Maps": 0,
+            "Complete": 0,
+            "Covered": 0,
+            "Singles": 0
+          },
+          "size": 532054719
+        }
+      }
+    ],
+    "metadata_connection_limits": {
+      "max_connec": 24,
+      "max_connec_per_torrent": 8
+    },
+    "metadata_client_exit_code": 0
+  },
+  "ranking_benchmark_history": [
+    {
+      "checker": {
+        "choice": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+        "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+        "verified": false,
+        "estimated_ms_to_first_verified_piece": null,
+        "extra_check_bytes": 0,
+        "observed_check_payload_bytes": 0,
+        "inconclusive_checks": 1,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "highest_listed": {
+        "choice": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+        "hash": "18543e3527002686c3e369ff92bbd2d6a2df8a2c",
+        "verified": false,
+        "estimated_ms_to_first_verified_piece": null,
+        "extra_check_bytes": 0,
+        "observed_check_payload_bytes": 0,
+        "inconclusive_checks": 0,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "unique": 2,
+        "first_result_ms": 8220,
+        "ranking_ms": 9808,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 8220,
+            "checked": 0,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 9806,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ]
+      },
+      "shared_discovery": true,
+      "proposed": {
+        "choice": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+        "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+        "verified": false,
+        "estimated_ms_to_first_verified_piece": null,
+        "extra_check_bytes": 0,
+        "observed_check_payload_bytes": 0,
+        "inconclusive_checks": 1,
+        "full_completion": "unmeasured",
+        "reference_first_piece_seconds": null,
+        "reference_completed_seconds": null
+      },
+      "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+      "listed_count_tie": true,
+      "observations": [
+        {
+          "name": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+          "seeds": 0,
+          "sample": {
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": null,
+            "endpoints": 0,
+            "file_count": 0,
+            "files": null,
+            "hash": "18543e3527002686c3e369ff92bbd2d6a2df8a2c",
+            "metadata_name": "",
+            "metadata_source": "unknown",
+            "nodes_contacted": 22,
+            "piece_length": 0,
+            "pieces": 0,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 0,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 0
+          },
+          "trial": {
+            "Status": "trial unavailable",
+            "Detail": "Missing valid piece hashes",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        },
+        {
+          "name": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+          "seeds": 0,
+          "sample": {
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 2030,
+            "endpoints": 11,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Big Buck Bunny - 1080p.mkv",
+                "length": 532054719
+              }
+            ],
+            "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+            "metadata_name": "Big Buck Bunny - 1080p.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 30,
+            "piece_length": 262144,
+            "pieces": 2030,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 532054719
+          },
+          "trial": {
+            "Status": "inconclusive",
+            "Detail": "No sampled peer advertised an eligible piece",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        }
+      ],
+      "checker_trial_outcome": "both failed to verify",
+      "qbittorrent": {
+        "18543e3527002686c3e369ff92bbd2d6a2df8a2c": {
+          "first_piece_seconds": null,
+          "completed_seconds": null
+        },
+        "514ff0b2159607c35da3a64fe0a702ff6399c79e": {
+          "first_piece_seconds": null,
+          "completed_seconds": null
+        }
+      },
+      "outcome": "equal listed counts",
+      "proposed_outcome": "equal listed counts"
+    }
+  ],
+  "ranking_benchmark": {
+    "checker": {
+      "choice": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+      "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+      "verified": false,
+      "estimated_ms_to_first_verified_piece": null,
+      "extra_check_bytes": 0,
+      "observed_check_payload_bytes": 0,
+      "inconclusive_checks": 1,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "highest_listed": {
+      "choice": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+      "hash": "18543e3527002686c3e369ff92bbd2d6a2df8a2c",
+      "verified": false,
+      "estimated_ms_to_first_verified_piece": null,
+      "extra_check_bytes": 0,
+      "observed_check_payload_bytes": 0,
+      "inconclusive_checks": 0,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "comparison_metrics": {
+      "workers": 3,
+      "selected": 2,
+      "unique": 2,
+      "first_result_ms": 8220,
+      "ranking_ms": 9808,
+      "candidates": [
+        {
+          "selected_index": 0,
+          "finished_ms": 8220,
+          "checked": 0,
+          "responding": 0,
+          "coverage_unknown": true,
+          "error": null
+        },
+        {
+          "selected_index": 1,
+          "finished_ms": 9806,
+          "checked": 8,
+          "responding": 1,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ]
+    },
+    "shared_discovery": true,
+    "proposed": {
+      "choice": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+      "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+      "verified": false,
+      "estimated_ms_to_first_verified_piece": null,
+      "extra_check_bytes": 0,
+      "observed_check_payload_bytes": 0,
+      "inconclusive_checks": 1,
+      "full_completion": "unmeasured",
+      "reference_first_piece_seconds": null,
+      "reference_completed_seconds": null
+    },
+    "proposed_rule": "coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+    "listed_count_tie": true,
+    "observations": [
+      {
+        "name": "Big_Buck_Bunny_1080p_surround_FrostWire.com.avi",
+        "seeds": 0,
+        "sample": {
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": null,
+          "endpoints": 0,
+          "file_count": 0,
+          "files": null,
+          "hash": "18543e3527002686c3e369ff92bbd2d6a2df8a2c",
+          "metadata_name": "",
+          "metadata_source": "unknown",
+          "nodes_contacted": 22,
+          "piece_length": 0,
+          "pieces": 0,
+          "routing_nodes": 17,
+          "sample": {
+            "Checked": 0,
+            "Active": 0,
+            "Maps": 0,
+            "Complete": 0,
+            "Covered": 0,
+            "Singles": 0
+          },
+          "size": 0
+        },
+        "trial": {
+          "Status": "trial unavailable",
+          "Detail": "Missing valid piece hashes",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        }
+      },
+      {
+        "name": "Big buck Bunny [1080p - H264 - Aac 5.1] [Tntvillage]",
+        "seeds": 0,
+        "sample": {
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": 2030,
+          "endpoints": 11,
+          "file_count": 1,
+          "files": [
+            {
+              "path": "Big Buck Bunny - 1080p.mkv",
+              "length": 532054719
+            }
+          ],
+          "hash": "514ff0b2159607c35da3a64fe0a702ff6399c79e",
+          "metadata_name": "Big Buck Bunny - 1080p.mkv",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 30,
+          "piece_length": 262144,
+          "pieces": 2030,
+          "routing_nodes": 17,
+          "sample": {
+            "Checked": 8,
+            "Active": 1,
+            "Maps": 1,
+            "Complete": 0,
+            "Covered": 0,
+            "Singles": 0
+          },
+          "size": 532054719
+        },
+        "trial": {
+          "Status": "inconclusive",
+          "Detail": "No sampled peer advertised an eligible piece",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        }
+      }
+    ],
+    "checker_trial_outcome": "both failed to verify",
+    "qbittorrent": {
+      "18543e3527002686c3e369ff92bbd2d6a2df8a2c": {
+        "first_piece_seconds": null,
+        "completed_seconds": null
+      },
+      "514ff0b2159607c35da3a64fe0a702ff6399c79e": {
+        "first_piece_seconds": null,
+        "completed_seconds": null
+      }
+    },
+    "outcome": "equal listed counts",
+    "proposed_outcome": "equal listed counts"
+  }
+}

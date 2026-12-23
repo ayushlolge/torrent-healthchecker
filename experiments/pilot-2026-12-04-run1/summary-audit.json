@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "eligible_sessions": 3,
+  "distinct_hash_pairs": 2,
+  "observation_days": [
+    "2026-12-02",
+    "2026-12-04"
+  ],
+  "followup_pairs": 1,
+  "later_working_alternatives": 0,
+  "native_first_pieces": 0,
+  "checking_bytes": 0
+}

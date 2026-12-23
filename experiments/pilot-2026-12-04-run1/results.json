@@ -1,0 +1,570 @@
+[
+  {
+    "started_at": "2026-12-04T17:07:18.406889+00:00",
+    "case": "pilot-2026-12-04-run1/case.json",
+    "round": 1,
+    "candidate_order_reversed": false,
+    "order": [
+      "checker",
+      "highest_listed",
+      "compare_only"
+    ],
+    "session_index": 2,
+    "case_snapshot": {
+      "captured_at": "2026-12-04T17:06:57.737650+00:00",
+      "query": "Sintel 720p",
+      "candidates": [
+        {
+          "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+          "fileUrl": "magnet:?xt=urn:btih:150922BCE30A1091E347741EBBF96072593A69B4&dn=Sintel.2010.720p.WEB.H264-CLASSiCALHD&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+          "fileSize": 380905448,
+          "nbSeeders": 5,
+          "nbLeechers": 9,
+          "siteUrl": "https://thepiratebay.org",
+          "engineName": "piratebay",
+          "descrLink": "https://thepiratebay.org/description.php?id=79925846",
+          "provider_observed_at": "2026-12-04T17:06:57.461556+00:00",
+          "provider_selected_at": "2026-12-04T17:06:57.523840+00:00"
+        },
+        {
+          "fileName": "Sintel (2010) BRRip 720p x264 -MitZep",
+          "fileUrl": "magnet:?xt=urn:btih:AFB2C3F4EE0901947219E69997E95CD7280CA2D7&dn=Sintel+%282010%29+BRRip+720p+x264+-MitZep&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+          "fileSize": 122284044,
+          "nbSeeders": 0,
+          "nbLeechers": 1,
+          "siteUrl": "https://thepiratebay.org",
+          "engineName": "piratebay",
+          "descrLink": "https://thepiratebay.org/description.php?id=6228163",
+          "provider_observed_at": "2026-12-04T17:06:57.461556+00:00",
+          "provider_selected_at": "2026-12-04T17:06:57.557218+00:00"
+        }
+      ],
+      "observations": [
+        {
+          "report": {
+            "hash": "150922bce30a1091e347741ebbf96072593a69b4"
+          }
+        },
+        {
+          "report": {
+            "hash": "afb2c3f4ee0901947219e69997e95cd7280ca2d7"
+          }
+        }
+      ],
+      "acceptance_criteria": "Full conventional 2D sintel film in 720p; common video containers accepted; exclude trailers, 3D and soundtracks.",
+      "preliminary_check": "Identity only; no peer sample or payload trial",
+      "metadata_cache_present": true
+    },
+    "catalog_observation": null,
+    "acceptance_criteria": "Full conventional 2D sintel film in 720p; common video containers accepted; exclude trailers, 3D and soundtracks.",
+    "checker": {
+      "eligible": true,
+      "decision_window_seconds": 40,
+      "reference_submitted": false,
+      "observations": [
+        {
+          "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+          "report": {
+            "dht_responses": 17,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 1,
+            "endpoints": 7,
+            "file_count": 7,
+            "files": [
+              {
+                "path": "classicalhd-sintel.2010.en-720p.mkv",
+                "length": 377380783
+              },
+              {
+                "path": "classicalhd-sintel.2010.en-720p.nfo",
+                "length": 9038
+              },
+              {
+                "path": "Screens/screen0001.png",
+                "length": 447486
+              },
+              {
+                "path": "Screens/screen0002.png",
+                "length": 502292
+              },
+              {
+                "path": "Screens/screen0003.png",
+                "length": 1420595
+              },
+              {
+                "path": "Screens/screen0004.png",
+                "length": 1145125
+              },
+              {
+                "path": "Torrent Downloaded From     UIndex.org      .txt",
+                "length": 129
+              }
+            ],
+            "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+            "metadata_name": "www.UIndex.org    -    Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+            "metadata_source": "peer",
+            "nodes_contacted": 32,
+            "peer_limit_reached": false,
+            "piece_length": 8388608,
+            "pieces": 46,
+            "routing_nodes": 21,
+            "sample": {
+              "Checked": 7,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 380905448,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Status": "inconclusive",
+            "Detail": "No sampled peer advertised an eligible piece",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        },
+        {
+          "fileName": "Sintel (2010) BRRip 720p x264 -MitZep",
+          "report": {
+            "dht_responses": 15,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": null,
+            "endpoints": 1,
+            "file_count": 0,
+            "files": null,
+            "hash": "afb2c3f4ee0901947219e69997e95cd7280ca2d7",
+            "metadata_name": "",
+            "metadata_source": "unknown",
+            "nodes_contacted": 30,
+            "peer_limit_reached": false,
+            "piece_length": 0,
+            "pieces": 0,
+            "routing_nodes": 21,
+            "sample": {
+              "Checked": 1,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 0,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "comparison_leaders": [],
+      "verification_effect": "still undecided",
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 12091,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 12091,
+            "checked": 7,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 13577,
+            "checked": 1,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          }
+        ],
+        "ranking_ms": 13579
+      },
+      "decision_seconds": 13.593,
+      "trials": [
+        {
+          "Status": "inconclusive",
+          "Detail": "No sampled peer advertised an eligible piece",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        }
+      ],
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "profile_warmup_seconds": 10.0,
+      "client_version": "v5.2.0",
+      "network_settings": {
+        "proxy_type": "None",
+        "current_network_interface": "",
+        "current_interface_address": "",
+        "i2p_enabled": false,
+        "dht": true,
+        "pex": true,
+        "lsd": true,
+        "encryption": 0,
+        "bittorrent_protocol": 0,
+        "listen_port": 15382,
+        "max_connec": 500,
+        "max_connec_per_torrent": 100,
+        "dl_limit": 0,
+        "up_limit": 0
+      },
+      "started_at": "2026-12-04T17:07:19.400418+00:00",
+      "finished_at": "2026-12-04T17:07:43.032065+00:00",
+      "verification_budget": {
+        "piece_bytes_per_candidate": 4194304,
+        "seconds_per_candidate": 30,
+        "candidates": 2,
+        "total_piece_bytes": 8388608
+      }
+    },
+    "highest_listed": {
+      "eligible": true,
+      "decision_window_seconds": 40,
+      "reference_submitted": true,
+      "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+      "decision_seconds": 0.0,
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "trials": [],
+      "comparison_metrics": null,
+      "reference_rate_bytes_per_second": 1048576,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "submission_seconds": 0.003,
+      "first_connected_seconds": 0.319,
+      "first_payload_seconds": null,
+      "downloaded_bytes": 0,
+      "telemetry_samples": 143,
+      "connection_samples": 286,
+      "telemetry_error": null,
+      "observed_transports": [
+        "BT",
+        "\u03bcTP"
+      ],
+      "helper_source": null,
+      "helper_peer": null,
+      "helper_peer_match": "unknown",
+      "polling_interval_seconds": 0.25,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "native_start_seconds": 0.032,
+      "last_piece_state_counts": {},
+      "native_observation": "connected with zero observed bytes",
+      "outcome": "window elapsed",
+      "profile_warmup_seconds": 10.0,
+      "client_version": "v5.2.0",
+      "network_settings": {
+        "proxy_type": "None",
+        "current_network_interface": "",
+        "current_interface_address": "",
+        "i2p_enabled": false,
+        "dht": true,
+        "pex": true,
+        "lsd": true,
+        "encryption": 0,
+        "bittorrent_protocol": 0,
+        "listen_port": 19146,
+        "max_connec": 500,
+        "max_connec_per_torrent": 100,
+        "dl_limit": 0,
+        "up_limit": 0
+      },
+      "started_at": "2026-12-04T17:07:44.499253+00:00",
+      "finished_at": "2026-12-04T17:08:34.663719+00:00",
+      "verification_budget": {
+        "piece_bytes_per_candidate": 4194304,
+        "seconds_per_candidate": 30,
+        "candidates": 2,
+        "total_piece_bytes": 8388608
+      }
+    },
+    "compare_only": {
+      "eligible": true,
+      "decision_window_seconds": 40,
+      "reference_submitted": false,
+      "observations": [
+        {
+          "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+          "report": {
+            "dht_responses": 15,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 1,
+            "endpoints": 7,
+            "file_count": 7,
+            "files": [
+              {
+                "path": "classicalhd-sintel.2010.en-720p.mkv",
+                "length": 377380783
+              },
+              {
+                "path": "classicalhd-sintel.2010.en-720p.nfo",
+                "length": 9038
+              },
+              {
+                "path": "Screens/screen0001.png",
+                "length": 447486
+              },
+              {
+                "path": "Screens/screen0002.png",
+                "length": 502292
+              },
+              {
+                "path": "Screens/screen0003.png",
+                "length": 1420595
+              },
+              {
+                "path": "Screens/screen0004.png",
+                "length": 1145125
+              },
+              {
+                "path": "Torrent Downloaded From     UIndex.org      .txt",
+                "length": 129
+              }
+            ],
+            "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+            "metadata_name": "www.UIndex.org    -    Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+            "metadata_source": "peer",
+            "nodes_contacted": 29,
+            "peer_limit_reached": false,
+            "piece_length": 8388608,
+            "pieces": 46,
+            "routing_nodes": 20,
+            "sample": {
+              "Checked": 7,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 380905448,
+            "traversal_complete": false
+          }
+        },
+        {
+          "fileName": "Sintel (2010) BRRip 720p x264 -MitZep",
+          "report": {
+            "dht_responses": 22,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": null,
+            "endpoints": 1,
+            "file_count": 0,
+            "files": null,
+            "hash": "afb2c3f4ee0901947219e69997e95cd7280ca2d7",
+            "metadata_name": "",
+            "metadata_source": "unknown",
+            "nodes_contacted": 32,
+            "peer_limit_reached": false,
+            "piece_length": 0,
+            "pieces": 0,
+            "routing_nodes": 20,
+            "sample": {
+              "Checked": 1,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 0,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "comparison_leaders": [],
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 12090,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 12090,
+            "checked": 7,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 12090,
+            "checked": 1,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          }
+        ],
+        "ranking_ms": 12092
+      },
+      "decision_seconds": 12.092,
+      "trials": [],
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "profile_warmup_seconds": 10.0,
+      "client_version": "v5.2.0",
+      "network_settings": {
+        "proxy_type": "None",
+        "current_network_interface": "",
+        "current_interface_address": "",
+        "i2p_enabled": false,
+        "dht": true,
+        "pex": true,
+        "lsd": true,
+        "encryption": 0,
+        "bittorrent_protocol": 0,
+        "listen_port": 6813,
+        "max_connec": 500,
+        "max_connec_per_torrent": 100,
+        "dl_limit": 0,
+        "up_limit": 0
+      },
+      "started_at": "2026-12-04T17:08:37.961288+00:00",
+      "finished_at": "2026-12-04T17:09:00.069382+00:00",
+      "verification_budget": {
+        "piece_bytes_per_candidate": 4194304,
+        "seconds_per_candidate": 30,
+        "candidates": 2,
+        "total_piece_bytes": 8388608
+      }
+    },
+    "decisions_frozen_at": "2026-12-04T17:09:00.552857+00:00",
+    "candidate_followups": [
+      {
+        "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+        "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+        "reference_window_seconds": 40,
+        "reference_rate_bytes_per_second": 1048576,
+        "clock": "seconds from native start",
+        "check_payload_requested": 0,
+        "check_payload_received": 0,
+        "reference_submitted": true,
+        "first_piece_seconds": null,
+        "completed_seconds": null,
+        "submission_seconds": 0.0,
+        "first_connected_seconds": 0.297,
+        "first_payload_seconds": null,
+        "downloaded_bytes": 0,
+        "telemetry_samples": 143,
+        "connection_samples": 286,
+        "telemetry_error": null,
+        "observed_transports": [
+          "BT",
+          "\u03bcTP"
+        ],
+        "helper_source": null,
+        "helper_peer": null,
+        "helper_peer_match": "unknown",
+        "polling_interval_seconds": 0.25,
+        "native_start_seconds": 0.03,
+        "last_piece_state_counts": {},
+        "native_observation": "connected with zero observed bytes",
+        "outcome": "window elapsed",
+        "profile_warmup_seconds": 10.0,
+        "client_version": "v5.2.0",
+        "network_settings": {
+          "proxy_type": "None",
+          "current_network_interface": "",
+          "current_interface_address": "",
+          "i2p_enabled": false,
+          "dht": true,
+          "pex": true,
+          "lsd": true,
+          "encryption": 0,
+          "bittorrent_protocol": 0,
+          "listen_port": 40753,
+          "max_connec": 500,
+          "max_connec_per_torrent": 100,
+          "dl_limit": 0,
+          "up_limit": 0
+        },
+        "started_at": "2026-12-04T17:09:01.337520+00:00",
+        "finished_at": "2026-12-04T17:09:51.630378+00:00",
+        "verification_budget": {
+          "piece_bytes_per_candidate": 4194304,
+          "seconds_per_candidate": 30,
+          "candidates": 2,
+          "total_piece_bytes": 8388608
+        }
+      },
+      {
+        "hash": "afb2c3f4ee0901947219e69997e95cd7280ca2d7",
+        "fileName": "Sintel (2010) BRRip 720p x264 -MitZep",
+        "reference_window_seconds": 40,
+        "reference_rate_bytes_per_second": 1048576,
+        "clock": "seconds from native start",
+        "check_payload_requested": 0,
+        "check_payload_received": 0,
+        "reference_submitted": true,
+        "first_piece_seconds": null,
+        "completed_seconds": null,
+        "submission_seconds": 0.0,
+        "first_connected_seconds": 0.31,
+        "first_payload_seconds": null,
+        "downloaded_bytes": 0,
+        "telemetry_samples": 150,
+        "connection_samples": 300,
+        "telemetry_error": null,
+        "observed_transports": [
+          "BT",
+          "\u03bcTP"
+        ],
+        "helper_source": null,
+        "helper_peer": null,
+        "helper_peer_match": "unknown",
+        "polling_interval_seconds": 0.25,
+        "native_start_seconds": 0.036,
+        "last_piece_state_counts": {},
+        "native_observation": "connected with zero observed bytes",
+        "outcome": "window elapsed",
+        "profile_warmup_seconds": 10.0,
+        "client_version": "v5.2.0",
+        "network_settings": {
+          "proxy_type": "None",
+          "current_network_interface": "",
+          "current_interface_address": "",
+          "i2p_enabled": false,
+          "dht": true,
+          "pex": true,
+          "lsd": true,
+          "encryption": 0,
+          "bittorrent_protocol": 0,
+          "listen_port": 12898,
+          "max_connec": 500,
+          "max_connec_per_torrent": 100,
+          "dl_limit": 0,
+          "up_limit": 0
+        },
+        "started_at": "2026-12-04T17:09:52.725843+00:00",
+        "finished_at": "2026-12-04T17:10:43.036424+00:00",
+        "verification_budget": {
+          "piece_bytes_per_candidate": 4194304,
+          "seconds_per_candidate": 30,
+          "candidates": 2,
+          "total_piece_bytes": 8388608
+        }
+      }
+    ],
+    "decision_window_seconds": 40,
+    "first_piece_outcome": "inconclusive",
+    "pairwise_first_piece_outcomes": {
+      "highest_listed vs compare_only": "inconclusive",
+      "highest_listed vs checker": "inconclusive",
+      "compare_only vs checker": "inconclusive"
+    },
+    "full_completion_measured": false
+  }
+]

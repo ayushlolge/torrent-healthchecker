@@ -1,0 +1,10 @@
+/.go-cache/
+/.toolchains/
+**/healthchecker
+!/cmd/healthchecker/
+**/healthchecker.exe
+*.test
+/.metadata-cache/
+__pycache__/
+.pytest_cache/
+/.superpowers/

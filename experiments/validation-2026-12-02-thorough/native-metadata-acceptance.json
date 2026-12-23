@@ -1,0 +1,49 @@
+{
+  "client_version": "v5.2.0",
+  "cases": [
+    {
+      "name": "valid",
+      "hash": "8cb89439fa57b62e62f64705e7985d985914bf5d",
+      "helper_identify_exit": 0,
+      "helper_merge_exit": 0,
+      "http_status": 200,
+      "api_response": "{\"added_torrent_ids\":[\"8cb89439fa57b62e62f64705e7985d985914bf5d\"],\"failure_count\":0,\"pending_count\":0,\"success_count\":1}",
+      "client_accepted": true,
+      "state": "checkingResumeData",
+      "downloaded": 0
+    },
+    {
+      "name": "both_layouts",
+      "hash": "37f74be784138c40c3f61336d62b43dbf2b3623f",
+      "helper_identify_exit": 0,
+      "helper_merge_exit": 0,
+      "http_status": 200,
+      "api_response": "{\"added_torrent_ids\":[\"37f74be784138c40c3f61336d62b43dbf2b3623f\"],\"failure_count\":0,\"pending_count\":0,\"success_count\":1}",
+      "client_accepted": true,
+      "state": "checkingResumeData",
+      "downloaded": 0
+    },
+    {
+      "name": "negative_file_length",
+      "hash": "47a2a5ae5a490bc6ebd511c4b4b658fd38e3bd1c",
+      "helper_identify_exit": 0,
+      "helper_merge_exit": 0,
+      "http_status": 415,
+      "api_response": "Error: 'checked.torrent' is not a valid torrent file.",
+      "client_accepted": false,
+      "state": null,
+      "downloaded": 0
+    },
+    {
+      "name": "empty_file_path",
+      "hash": "09211e4d363d3f3d5c3c9e189d8ce3d2346ea94c",
+      "helper_identify_exit": 0,
+      "helper_merge_exit": 0,
+      "http_status": 415,
+      "api_response": "Error: 'checked.torrent' is not a valid torrent file.",
+      "client_accepted": false,
+      "state": null,
+      "downloaded": 0
+    }
+  ]
+}

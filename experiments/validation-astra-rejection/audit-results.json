@@ -1,0 +1,51 @@
+{
+  "tests": 11,
+  "records": [
+    {
+      "test": "__main__.CLIAudit.test_100_generated_hex_and_base32_identities",
+      "seconds": 6.2513
+    },
+    {
+      "test": "__main__.CLIAudit.test_invalid_cli_inputs_and_discovery_bounds",
+      "seconds": 0.5856
+    },
+    {
+      "test": "__main__.CLIAudit.test_merge_source_validation_and_boundary_limits",
+      "seconds": 0.7005
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_both_single_and_multifile_layouts",
+      "seconds": 0.0684
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_empty_file_path",
+      "seconds": 0.0731
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_negative_file_lengths",
+      "seconds": 0.0693
+    },
+    {
+      "test": "__main__.CLIAudit.test_private_and_corrupt_metadata_rejected_before_discovery",
+      "seconds": 0.196
+    },
+    {
+      "test": "__main__.CLIAudit.test_worker_rejects_malformed_requests_and_survives",
+      "seconds": 0.0729
+    },
+    {
+      "test": "__main__.RealWidgetAudit.test_gui_routing_failure_returns_to_idle",
+      "seconds": 0.8608
+    },
+    {
+      "test": "__main__.RealWidgetAudit.test_real_widgets_selection_comparison_verification_and_repeat_guard",
+      "seconds": 1.8811
+    },
+    {
+      "test": "__main__.RealWidgetAudit.test_unknown_provider_count_renders_as_unknown",
+      "seconds": 0.3404
+    }
+  ],
+  "failures": [],
+  "errors": []
+}

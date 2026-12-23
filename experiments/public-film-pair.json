@@ -1,0 +1,153 @@
+{
+  "observed_date": "2026-11-30",
+  "query": "Big Buck Bunny 1080p",
+  "matching_request": "Full original Big Buck Bunny film in 1080p, surround audio, either container acceptable for this benchmark",
+  "match_status": "First listing metadata inspected. Second listing metadata unavailable in bounded probe.",
+  "candidates": [
+    {
+      "fileName": "Big.Buck.Bunny.1080p.Surround",
+      "fileUrl": "magnet:?xt=urn:btih:9EE38ECC0105ED61B0EF93A875325AFE784B6FB5&dn=Big.Buck.Bunny.1080p.Surround&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 928699593,
+      "nbSeeders": 1,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=5421757"
+    },
+    {
+      "fileName": "Big.Buck.Bunny.2008.READNFO.1080P.MP4-RTT.",
+      "fileUrl": "magnet:?xt=urn:btih:B988B9B8C97B92CB0FDBDD3216B2FFDAB9504A5C&dn=Big.Buck.Bunny.2008.READNFO.1080P.MP4-RTT.&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 928672190,
+      "nbSeeders": 0,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=4758718"
+    }
+  ],
+  "metadata_probe_history": [
+    {
+      "window_seconds": 8,
+      "source_links": "Original links",
+      "results": [
+        {
+          "name": "Big.Buck.Bunny.1080p.Surround",
+          "hash": "9ee38ecc0105ed61b0ef93a875325afe784b6fb5",
+          "metadata_bytes": 18456,
+          "seconds": 5.223,
+          "status": "metadata verified"
+        },
+        {
+          "name": "Big.Buck.Bunny.2008.READNFO.1080P.MP4-RTT.",
+          "status": "metadata unavailable within window"
+        }
+      ],
+      "metadata_backed_peer_samples": [
+        {
+          "name": "Big.Buck.Bunny.1080p.Surround",
+          "report": {
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 886,
+            "endpoints": 5,
+            "hash": "9ee38ecc0105ed61b0ef93a875325afe784b6fb5",
+            "metadata_name": "Big.Buck.Bunny.1080p.Surround",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 30,
+            "piece_length": 1048576,
+            "pieces": 886,
+            "routing_nodes": 12,
+            "sample": {
+              "Checked": 5,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 1,
+              "Covered": 886,
+              "Singles": 886
+            },
+            "size": 928699593
+          }
+        }
+      ],
+      "metadata_connection_limits": {
+        "max_connec": 24,
+        "max_connec_per_torrent": 8
+      },
+      "metadata_client_exit_code": 0
+    }
+  ],
+  "metadata_probe": {
+    "window_seconds": 8,
+    "source_links": "Original links",
+    "results": [
+      {
+        "name": "Big.Buck.Bunny.1080p.Surround",
+        "hash": "9ee38ecc0105ed61b0ef93a875325afe784b6fb5",
+        "metadata_bytes": 18456,
+        "seconds": 5.223,
+        "status": "metadata verified"
+      },
+      {
+        "name": "Big.Buck.Bunny.2008.READNFO.1080P.MP4-RTT.",
+        "status": "metadata unavailable within window"
+      }
+    ],
+    "metadata_backed_peer_samples": [
+      {
+        "name": "Big.Buck.Bunny.1080p.Surround",
+        "report": {
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": 886,
+          "endpoints": 5,
+          "hash": "9ee38ecc0105ed61b0ef93a875325afe784b6fb5",
+          "metadata_name": "Big.Buck.Bunny.1080p.Surround",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 30,
+          "piece_length": 1048576,
+          "pieces": 886,
+          "routing_nodes": 12,
+          "sample": {
+            "Checked": 5,
+            "Active": 1,
+            "Maps": 1,
+            "Complete": 1,
+            "Covered": 886,
+            "Singles": 886
+          },
+          "size": 928699593
+        }
+      }
+    ],
+    "metadata_connection_limits": {
+      "max_connec": 24,
+      "max_connec_per_torrent": 8
+    },
+    "metadata_client_exit_code": 0
+  },
+  "metadata_manifest": {
+    "files": [
+      {
+        "Length": 928670754,
+        "Path": [
+          "Big.Buck.Bunny.1080p.Surround.avi"
+        ],
+        "PathUtf8": null
+      },
+      {
+        "Length": 28532,
+        "Path": [
+          "GET FREE MONEY..NO SCAMS..SEE FOR YOURSELF.jpg"
+        ],
+        "PathUtf8": null
+      },
+      {
+        "Length": 307,
+        "Path": [
+          "GET FREE MONEY..NO SCAMS..SEE FOR YOURSELF.txt"
+        ],
+        "PathUtf8": null
+      }
+    ],
+    "length": 0,
+    "name": "Big.Buck.Bunny.1080p.Surround"
+  },
+  "benchmark_status": "excluded from further transfer tests",
+  "exclusion_reason": "First listing bundles unrelated JPG and TXT advertising files"
+}

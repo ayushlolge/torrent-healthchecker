@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "sessions": 2,
+  "distinct_hash_pairs": 2,
+  "case_paths": [
+    "pilot-day1-run1/case.json",
+    "pilot-day1-run2/case.json"
+  ],
+  "choice_relations": {
+    "compare_only": {
+      "both_chose": 0,
+      "different_hash": 0
+    },
+    "checker": {
+      "both_chose": 0,
+      "different_hash": 0
+    }
+  },
+  "interpretation": "Native starts use the decision clock. Helper trials cannot score a native start."
+}

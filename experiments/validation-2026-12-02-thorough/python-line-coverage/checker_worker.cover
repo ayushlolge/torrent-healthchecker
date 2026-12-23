@@ -1,0 +1,138 @@
+    1: """Local JSON pipe transport for the persistent Go discovery worker."""
+    1: import json
+    1: import subprocess
+    1: import threading
+    1: from concurrent.futures import Future
+       
+       
+    2: class CheckerWorker:
+    1:     def __init__(self, executable):
+    4:         self.executable = executable
+    4:         self.proc = None
+    4:         self.lock = threading.Lock()
+    4:         self.lifecycle = threading.RLock()
+    4:         self.pending = {}
+    4:         self.sequence = 0
+    4:         self.reader = None
+       
+    1:     def _read(self, proc):
+    3:         try:
+    7:             for line in proc.stdout:
+    4:                 message = json.loads(line)
+    8:                 with self.lock:
+    4:                     if self.proc is not proc:
+>>>>>>                         return
+    4:                     future = self.pending.pop(message["id"], None)
+    4:                 if future is not None:
+    4:                     if "error" in message:
+    4:                         future.set_exception(ValueError(message["error"]))
+                           else:
+>>>>>>                         future.set_result(message)
+>>>>>>         except (OSError, ValueError, KeyError):
+>>>>>>             if proc.poll() is None:
+>>>>>>                 proc.terminate()
+               finally:
+    6:             with self.lock:
+    3:                 if self.proc is not proc:
+>>>>>>                     return
+    3:                 abandoned = list(self.pending.values())
+    3:                 self.pending.clear()
+    3:             for future in abandoned:
+>>>>>>                 future.set_exception(RuntimeError("Discovery worker exited"))
+       
+    1:     def request(self, action, **values):
+   12:         with self.lifecycle, self.lock:
+    6:             if self.proc is None or self.proc.poll() is not None:
+    5:                 if action != "sample":
+    2:                     future = Future()
+    2:                     if action == "drop":
+    1:                         future.set_result({"dropped": True})
+                           else:
+    1:                         future.set_exception(RuntimeError("Discovery worker stopped. Compare again."))
+    2:                     return 0, future
+    3:                 for abandoned in self.pending.values():
+>>>>>>                     abandoned.set_exception(RuntimeError("Discovery worker exited"))
+    3:                 self.pending.clear()
+    6:                 self.proc = subprocess.Popen([str(self.executable), "-worker"],
+    3:                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    3:                     text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    3:                 self.reader = threading.Thread(target=self._read, args=(self.proc,), daemon=True)
+    3:                 self.reader.start()
+    4:             self.sequence += 1
+    4:             identifier = self.sequence
+    4:             future = Future()
+    4:             self.pending[identifier] = future
+    4:             try:
+    4:                 self.proc.stdin.write(json.dumps(dict(id=identifier, action=action, **values)) + "\n")
+    4:                 self.proc.stdin.flush()
+>>>>>>             except OSError as exc:
+>>>>>>                 self.pending.pop(identifier)
+>>>>>>                 future.set_exception(exc)
+    4:         return identifier, future
+       
+    1:     def start_session(self, row, args):
+>>>>>>         values = {args[index][1:]: args[index+1] for index in range(0,len(args),2)}
+>>>>>>         identifier, future = self.request("sample", **values)
+>>>>>>         handle = WorkerTrial(self, identifier)
+>>>>>>         try:
+>>>>>>             return dict(row, report=future.result(timeout=20)["report"], process=handle)
+>>>>>>         except BaseException:
+>>>>>>             handle.terminate()
+>>>>>>             raise
+       
+    1:     def close(self):
+   10:         with self.lifecycle:
+   10:             with self.lock:
+    5:                 proc = self.proc
+    5:             if proc is None:
+    2:                 return
+    3:             try:
+    3:                 proc.stdin.close()
+    3:                 proc.wait(timeout=5)
+>>>>>>             except (OSError, subprocess.TimeoutExpired):
+>>>>>>                 proc.kill()
+>>>>>>                 proc.wait()
+                   # Let the reader settle all waiting requests before a later restart.
+    6:             with self.lock:
+    3:                 self.proc = None
+    3:                 abandoned = list(self.pending.values())
+    3:                 self.pending.clear()
+    3:             for future in abandoned:
+>>>>>>                 future.set_exception(RuntimeError("Discovery worker closed"))
+    3:             if self.reader is not None:
+    3:                 self.reader.join(timeout=1)
+    3:             proc.stdout.close()
+       
+       
+    2: class WorkerTrial:
+    1:     """Retain the session operations used by the companion and benchmark."""
+    1:     def __init__(self, worker, identifier):
+    1:         self.worker = worker
+    1:         self.identifier = identifier
+    1:         self.closed = False
+       
+    1:     def poll(self):
+>>>>>>         return 0 if self.closed else None
+       
+    1:     def attach_metadata(self, path):
+>>>>>>         _, future = self.worker.request("metadata", sample=self.identifier, torrent=path)
+>>>>>>         return future.result(timeout=5)["report"]
+       
+    1:     def terminate(self):
+    2:         if not self.closed:
+    1:             self.closed = True
+    1:             try:
+    1:                 _, future = self.worker.request("drop", sample=self.identifier)
+    1:                 future.result(timeout=2)
+>>>>>>             except (OSError, ValueError, RuntimeError, TimeoutError):
+>>>>>>                 self.worker.close()
+       
+    1:     def communicate(self, data=None, timeout=None):
+    1:         if data == "verify\n" and not self.closed:
+    1:             try:
+    1:                 _, future = self.worker.request("verify", sample=self.identifier)
+    1:                 return json.dumps(future.result(timeout=timeout)["trial"]), ""
+                   finally:
+    1:                 self.terminate()
+>>>>>>         self.terminate()
+>>>>>>         return "", ""

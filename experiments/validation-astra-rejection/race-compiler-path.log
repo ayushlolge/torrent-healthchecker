@@ -1,0 +1,7 @@
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker [build failed]
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery [build failed]
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet [build failed]
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck [build failed]
+FAIL
+# runtime/cgo
+cgo: C compiler "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent" not found: exec: "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent": executable file not found in %PATH%

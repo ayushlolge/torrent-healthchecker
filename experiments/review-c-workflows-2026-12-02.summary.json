@@ -1,0 +1,77 @@
+{
+  "highest_listed": {
+    "recorded_arms": 4,
+    "eligible_searches": 4,
+    "eligibility_unrecorded": 0,
+    "recommendations": 0,
+    "submissions": 0,
+    "native_starts_within_deadline": 0,
+    "native_starts_per_eligible_search": 0.0,
+    "native_starts_per_submission": null,
+    "late_native_starts": 0,
+    "abstentions_by_reason": {
+      "Missing provider counts": 4
+    },
+    "failures_by_reason": {},
+    "verification_effects": {},
+    "check_payload_requested": 0,
+    "check_payload_received": 0,
+    "decision_seconds": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "compare_only": {
+    "recorded_arms": 4,
+    "eligible_searches": 4,
+    "eligibility_unrecorded": 0,
+    "recommendations": 2,
+    "submissions": 2,
+    "native_starts_within_deadline": 0,
+    "native_starts_per_eligible_search": 0.0,
+    "native_starts_per_submission": 0.0,
+    "late_native_starts": 0,
+    "abstentions_by_reason": {
+      "No clear winner": 2
+    },
+    "failures_by_reason": {},
+    "verification_effects": {},
+    "check_payload_requested": 0,
+    "check_payload_received": 0,
+    "decision_seconds": [
+      11.412,
+      13.605,
+      12.202,
+      14.979
+    ]
+  },
+  "checker": {
+    "recorded_arms": 4,
+    "eligible_searches": 4,
+    "eligibility_unrecorded": 0,
+    "recommendations": 2,
+    "submissions": 2,
+    "native_starts_within_deadline": 0,
+    "native_starts_per_eligible_search": 0.0,
+    "native_starts_per_submission": 0.0,
+    "late_native_starts": 0,
+    "abstentions_by_reason": {
+      "No clear winner": 2
+    },
+    "failures_by_reason": {},
+    "verification_effects": {
+      "still undecided": 2,
+      "abstention resolved": 2
+    },
+    "check_payload_requested": 524288,
+    "check_payload_received": 524288,
+    "decision_seconds": [
+      9.611,
+      16.843,
+      7.877,
+      18.066
+    ]
+  }
+}

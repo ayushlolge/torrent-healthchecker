@@ -1,0 +1,56 @@
+{
+  "query": "Debian 13.8.0 amd64 installer",
+  "acceptance_criteria": "Install the same stable Debian 13.8.0 release on an internet-connected amd64 PC; standard netinst or DVD-1 media both acceptable; no education, Mac, source-only, or different-architecture images",
+  "source_snapshot": "public-debian-pair.json",
+  "metadata_review": "Official metadata downloaded and validated with the Go helper; both hashes agree with LinuxTracker detail pages",
+  "catalog_observation": {
+    "attempts": [
+      {
+        "url": "https://linuxtracker.org/torrents/e75a1a6b922815d64cfa9b8904208d3a85143495/",
+        "attempted_at": "2026-12-02T04:38:57.191488+00:00",
+        "http_status": 403,
+        "status": "provider unavailable"
+      },
+      {
+        "url": "https://linuxtracker.org/torrents/b5641b50d87b711136979587924e52778339e700/",
+        "attempted_at": "2026-12-02T04:38:57.192237+00:00",
+        "http_status": 403,
+        "status": "provider unavailable"
+      }
+    ],
+    "counts_available": false,
+    "historical_provider_counts": [
+      {
+        "fileName": "debian-13.8.0-amd64-netinst.iso",
+        "nbSeeders": 11
+      },
+      {
+        "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+        "nbSeeders": 13
+      }
+    ],
+    "note": "Current counts unavailable. Historical estimates excluded from decisions."
+  },
+  "candidates": [
+    {
+      "fileName": "debian-13.8.0-amd64-netinst.iso",
+      "fileUrl": "https://cdimage.debian.org/debian-cd/13.8.0/amd64/bt-cd/debian-13.8.0-amd64-netinst.iso.torrent",
+      "fileSize": -1,
+      "nbSeeders": null,
+      "nbLeechers": null,
+      "siteUrl": "https://linuxtracker.org/",
+      "descrLink": "https://linuxtracker.org/torrents/e75a1a6b922815d64cfa9b8904208d3a85143495/",
+      "expected_info_hash": "e75a1a6b922815d64cfa9b8904208d3a85143495"
+    },
+    {
+      "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+      "fileUrl": "https://cdimage.debian.org/debian-cd/13.8.0/amd64/bt-dvd/debian-13.8.0-amd64-DVD-1.iso.torrent",
+      "fileSize": -1,
+      "nbSeeders": null,
+      "nbLeechers": null,
+      "siteUrl": "https://linuxtracker.org/",
+      "descrLink": "https://linuxtracker.org/torrents/b5641b50d87b711136979587924e52778339e700/",
+      "expected_info_hash": "b5641b50d87b711136979587924e52778339e700"
+    }
+  ]
+}

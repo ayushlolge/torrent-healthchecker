@@ -1,0 +1,129 @@
+    1: import threading
+    1: import time
+    1: import unittest
+    1: from pathlib import Path
+    1: from unittest.mock import Mock, patch
+       
+    1: from companion import compare_candidates
+       
+       
+    1: def rows(count):
+   22:     return [{"fileName": str(i), "fileUrl": str(i)} for i in range(count)]
+       
+       
+    1: def reply(row, args):
+   26:     return dict(row, process=Mock(), report={"hash": args[0], "pieces": 4,
+   13:         "sample": {"Checked": 8, "Active": 2, "Maps": 1, "Complete": 1, "Covered": 4}})
+       
+       
+    2: class ConcurrentComparisonTests(unittest.TestCase):
+    1:     def test_cap_progress_and_stable_ties(self):
+    1:         active = peak = 0
+    1:         lock = threading.Lock()
+    1:         barrier = threading.Barrier(3)
+    1:         finished = []
+    1:         events = []
+       
+    1:         def sample(row, args):
+                   nonlocal active, peak
+   10:             with lock:
+    5:                 active += 1
+    5:                 peak = max(peak, active)
+    5:             i = int(row["fileName"])
+    5:             if i < 3:
+    3:                 barrier.wait(timeout=3)
+    5:             time.sleep(.04 * (5 - i))
+   10:             with lock:
+    5:                 active -= 1
+    5:                 finished.append(i)
+    5:             return reply(row, args)
+       
+    1:         def update(partial, done, total):
+    3:             events.append((done, total, len(finished)))
+       
+    7:         with patch("companion.prepare_candidate", side_effect=lambda r, f, i: ([str(i)], str(i))), \
+    2:                 patch("companion.start_session", side_effect=sample):
+    2:             result, metrics = compare_candidates(rows(5), lambda: None, update)
+    1:         self.assertEqual(peak, 3)
+    1:         self.assertNotEqual(finished, list(range(5)))
+    6:         self.assertEqual([r["fileName"] for r in result], list(map(str, range(5))))
+    1:         self.assertLess(events[0][2], 5)
+    1:         self.assertEqual(events[-1][:2], (5, 5))
+    1:         self.assertLess(metrics["first_result_ms"], metrics["ranking_ms"])
+    7:         self.assertEqual(sum(c["responding"] for c in metrics["candidates"]), 10)
+       
+    1:     def test_duplicates_identified_before_sampling(self):
+    1:         def prepare(row, folder, i):
+    3:             time.sleep(.01 * (3 - i))
+    3:             return [str(i)], "same" if i < 2 else "other"
+       
+    2:         with patch("companion.prepare_candidate", side_effect=prepare), \
+    2:                 patch("companion.start_session", side_effect=reply) as sample:
+    2:             result, metrics = compare_candidates(rows(3), lambda: None)
+    1:         self.assertEqual(sample.call_count, 2)
+    3:         self.assertEqual([r["fileName"] for r in result], ["0", "2"])
+    1:         self.assertEqual(metrics["unique"], 2)
+       
+    1:     def test_late_metadata_upgrades_one_sample_and_preserves_both_sources(self):
+    1:         published = threading.Event()
+    1:         handle = Mock()
+    1:         handle.attach_metadata.return_value = {"pieces":1, "sample":{"Maps":1,"Covered":1,"Complete":1,"Active":1}}
+    2:         rows = [{"fileName":"Magnet","fileUrl":"magnet:fixture"},
+    1:                 {"fileName":"Metadata","fileUrl":"https://provider.invalid/file"}]
+    1:         def prepare(row,folder,index):
+    2:             if index == 0:
+    1:                 return ["-magnet",row["fileUrl"]],"same"
+    1:             self.assertTrue(published.wait(3), "the slow provider blocked the first result")
+    1:             path = Path(folder)/"source.torrent"
+    1:             path.write_bytes(b"validated fixture")
+    1:             return ["-torrent",str(path)],"same"
+    1:         def sample(row,args):
+    1:             return dict(row, process=handle, report={"pieces":0,"sample":{"Maps":0,"Active":1,"Complete":0}})
+    2:         with patch("companion.prepare_candidate",side_effect=prepare), patch("companion.start_session",side_effect=sample) as launch:
+    4:             result,metrics = compare_candidates(rows,lambda:None,lambda *args:published.set())
+    1:         self.assertEqual(launch.call_count,1)
+    1:         self.assertEqual(metrics["unique"],1)
+    1:         handle.attach_metadata.assert_called_once()
+    1:         self.assertEqual(result[0]["sources"],rows)
+    1:         self.assertEqual(result[0]["fileName"],"Magnet")
+    1:         self.assertEqual(result[0]["report"]["pieces"],1)
+    1:         self.assertEqual(result[0]["_torrent_bytes"],b"validated fixture")
+       
+    1:     def test_preparation_and_sampling_errors(self):
+    1:         def prepare(row, folder, i):
+    3:             if i == 0:
+    1:                 raise ValueError("invalid metadata")
+    2:             return [str(i)], str(i)
+       
+    1:         def sample(row, args):
+    2:             if row["fileName"] == "1":
+    1:                 raise ValueError("helper timed out")
+    1:             return reply(row, args)
+       
+    2:         with patch("companion.prepare_candidate", side_effect=prepare), \
+    2:                 patch("companion.start_session", side_effect=sample):
+    2:             result, metrics = compare_candidates(rows(3), lambda: None)
+    4:         self.assertEqual([r["fileName"] for r in result], ["2", "0", "1"])
+    5:         self.assertEqual(sum(c["error"] is not None for c in metrics["candidates"]), 2)
+       
+    1:     def test_callback_failure_releases_every_helper(self):
+    1:         made = []
+       
+    1:         def sample(row, args):
+    5:             result = reply(row, args)
+    5:             made.append(result)
+    5:             return result
+       
+    7:         with patch("companion.prepare_candidate", side_effect=lambda r, f, i: ([str(i)], str(i))), \
+    2:                 patch("companion.start_session", side_effect=sample), \
+    2:                 patch("companion.close") as close:
+    2:             with self.assertRaisesRegex(ValueError, "display failed"):
+    3:                 compare_candidates(rows(5), lambda: None,
+    2:                                    lambda *args: (_ for _ in ()).throw(ValueError("display failed")))
+    1:         self.assertEqual(close.call_count, len(made))
+       
+    1:     def test_network_guard_precedes_metadata_fetch(self):
+    2:         with patch("companion.prepare_candidate") as prepare:
+    2:             with self.assertRaisesRegex(ValueError, "unsupported route"):
+    1:                 compare_candidates(rows(1), Mock(side_effect=ValueError("unsupported route")))
+    1:             prepare.assert_not_called()

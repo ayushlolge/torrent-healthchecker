@@ -1,0 +1,217 @@
+{
+  "date": "2026-11-30",
+  "catalog": "https://academictorrents.com/database.xml",
+  "explanation": "Catalog rows omit seed counts. Spot checks of the shard 0 details, technical and torrent endpoints returned HTTP 403. Matching titles have different total sizes and file equivalence remains unverified. No trial or ranking comparison was recorded.",
+  "cases": [
+    {
+      "requested_shard": "generalindex.ngrams.0",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.0",
+          "infohash": "26047a785d32bae8718b9ea47ce3ccc1407b76a2",
+          "listed_bytes": 307568312320,
+          "listing": "https://academictorrents.com/details/26047a785d32bae8718b9ea47ce3ccc1407b76a2",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.0",
+          "infohash": "54d8bec36cc4c993c1880ad751fb29dbd3eaa454",
+          "listed_bytes": 307547170715,
+          "listing": "https://academictorrents.com/details/54d8bec36cc4c993c1880ad751fb29dbd3eaa454",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.1",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.1",
+          "infohash": "6b2bddc4d7ae6e069a3205e798dfb5fec9109865",
+          "listed_bytes": 304506470400,
+          "listing": "https://academictorrents.com/details/6b2bddc4d7ae6e069a3205e798dfb5fec9109865",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.1",
+          "infohash": "975e291a08f913a5bcf9ab67a58743288decd618",
+          "listed_bytes": 304483148765,
+          "listing": "https://academictorrents.com/details/975e291a08f913a5bcf9ab67a58743288decd618",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.2",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.2",
+          "infohash": "406839f439863bd8d1efa2c3333592f45ba4114e",
+          "listed_bytes": 309162147840,
+          "listing": "https://academictorrents.com/details/406839f439863bd8d1efa2c3333592f45ba4114e",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.2",
+          "infohash": "b9dda5f60e08b8a7feb28a5591efe78f948ec77c",
+          "listed_bytes": 309139733637,
+          "listing": "https://academictorrents.com/details/b9dda5f60e08b8a7feb28a5591efe78f948ec77c",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.3",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.3",
+          "infohash": "1b4bf0c6021401a2319f84ac5ee5d4704b083c47",
+          "listed_bytes": 306276466688,
+          "listing": "https://academictorrents.com/details/1b4bf0c6021401a2319f84ac5ee5d4704b083c47",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.3",
+          "infohash": "60ed6cb72a1be8159fe789c85093296f6c43ccff",
+          "listed_bytes": 306252280275,
+          "listing": "https://academictorrents.com/details/60ed6cb72a1be8159fe789c85093296f6c43ccff",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.4",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.4",
+          "infohash": "338d3c506ab7dee919a8049b42cd3b43488e23d6",
+          "listed_bytes": 306649759744,
+          "listing": "https://academictorrents.com/details/338d3c506ab7dee919a8049b42cd3b43488e23d6",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.4",
+          "infohash": "4a5d3d16fb656d727404040905687318f352c47b",
+          "listed_bytes": 306627899488,
+          "listing": "https://academictorrents.com/details/4a5d3d16fb656d727404040905687318f352c47b",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.5",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.5",
+          "infohash": "8b776dd89c92bd86722ca1335941a2081030be27",
+          "listed_bytes": 305009786880,
+          "listing": "https://academictorrents.com/details/8b776dd89c92bd86722ca1335941a2081030be27",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.5",
+          "infohash": "ce2bb88be9d5c74fd76c4aef16121a073c4108e0",
+          "listed_bytes": 304985273232,
+          "listing": "https://academictorrents.com/details/ce2bb88be9d5c74fd76c4aef16121a073c4108e0",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.6",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.6",
+          "infohash": "e6caa05b1cbbd2fd7f6ae848e82049c8c972f1ff",
+          "listed_bytes": 303902490624,
+          "listing": "https://academictorrents.com/details/e6caa05b1cbbd2fd7f6ae848e82049c8c972f1ff",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.6",
+          "infohash": "225e81c64b8029e8d497f62004c5fd34fe8fddf8",
+          "listed_bytes": 303879612379,
+          "listing": "https://academictorrents.com/details/225e81c64b8029e8d497f62004c5fd34fe8fddf8",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.7",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.7",
+          "infohash": "7c98f655b1c8a2c1b8bcd2b7981c66680a1b4ef0",
+          "listed_bytes": 304716185600,
+          "listing": "https://academictorrents.com/details/7c98f655b1c8a2c1b8bcd2b7981c66680a1b4ef0",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.7",
+          "infohash": "d021d69e67f1f546770a884d211cc0aa0247d5a3",
+          "listed_bytes": 304695184301,
+          "listing": "https://academictorrents.com/details/d021d69e67f1f546770a884d211cc0aa0247d5a3",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.8",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.8",
+          "infohash": "7ab56ac0c1109e0487b4b9c1d22d2030ea28ca87",
+          "listed_bytes": 309359280128,
+          "listing": "https://academictorrents.com/details/7ab56ac0c1109e0487b4b9c1d22d2030ea28ca87",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.8",
+          "infohash": "4d235eefa8296cd1c4cb0834927bc286545cb77c",
+          "listed_bytes": 309334836587,
+          "listing": "https://academictorrents.com/details/4d235eefa8296cd1c4cb0834927bc286545cb77c",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    },
+    {
+      "requested_shard": "generalindex.ngrams.9",
+      "listings": [
+        {
+          "title": "GeneralIndex.ngrams.9",
+          "infohash": "79c378fe13187ec137571a64b8a20fe991751880",
+          "listed_bytes": 302979743744,
+          "listing": "https://academictorrents.com/details/79c378fe13187ec137571a64b8a20fe991751880",
+          "listed_seeds": null
+        },
+        {
+          "title": "GeneralIndex.ngrams.9",
+          "infohash": "310f0e0be7a776f353f1ad5eca836d83c501bf52",
+          "listed_bytes": 302958408450,
+          "listing": "https://academictorrents.com/details/310f0e0be7a776f353f1ad5eca836d83c501bf52",
+          "listed_seeds": null
+        }
+      ],
+      "status": "screened only",
+      "matching_files_verified": false
+    }
+  ]
+}

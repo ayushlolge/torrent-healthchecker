@@ -1,0 +1,427 @@
+{
+  "production_sources_unchanged": true,
+  "helper_sha256": "09841b005f0cecd229d4e494bb567e33c1a94f1a74395a194def38d35732586e",
+  "first_check_at": "2026-12-02T04:53:41.207622+00:00",
+  "last_check_at": "2026-12-02T05:06:33.058753+00:00",
+  "checks": [
+    {
+      "name": "go-environment",
+      "exit_code": 0,
+      "seconds": 0.185,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "dependency-integrity",
+      "exit_code": 0,
+      "seconds": 12.38,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "build",
+      "exit_code": 0,
+      "seconds": 2.073,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "vet",
+      "exit_code": 0,
+      "seconds": 6.244,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "go-suite",
+      "exit_code": 0,
+      "seconds": 30.416,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "go-function-coverage",
+      "exit_code": 0,
+      "seconds": 2.816,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "python-suite",
+      "exit_code": 0,
+      "seconds": 3.001,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "adversarial-and-ui",
+      "exit_code": 1,
+      "seconds": 6.599,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "go-repeat",
+      "exit_code": 0,
+      "seconds": 46.835,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "go-race",
+      "exit_code": 1,
+      "seconds": 88.616,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "python-repeat",
+      "exit_code": 0,
+      "seconds": 28.06,
+      "stdout_log": null,
+      "stderr_log": null
+    },
+    {
+      "name": "fuzz-magnet",
+      "exit_code": 0,
+      "seconds": 63.463,
+      "stdout_log": "fuzz-magnet.stdout.log",
+      "stderr_log": "fuzz-magnet.stderr.log"
+    },
+    {
+      "name": "fuzz-merge",
+      "exit_code": 0,
+      "seconds": 93.102,
+      "stdout_log": "fuzz-merge.stdout.log",
+      "stderr_log": "fuzz-merge.stderr.log"
+    },
+    {
+      "name": "fuzz-metadata",
+      "exit_code": 0,
+      "seconds": 22.85,
+      "stdout_log": "fuzz-metadata.stdout.log",
+      "stderr_log": "fuzz-metadata.stderr.log"
+    },
+    {
+      "name": "adversarial-and-ui",
+      "exit_code": 1,
+      "seconds": 6.055,
+      "stdout_log": "adversarial-and-ui-attempt2.stdout.log",
+      "stderr_log": "adversarial-and-ui-attempt2.stderr.log"
+    },
+    {
+      "name": "python-line-coverage",
+      "exit_code": 0,
+      "seconds": 3.004,
+      "stdout_log": "python-line-coverage.stdout.log",
+      "stderr_log": "python-line-coverage.stderr.log"
+    },
+    {
+      "name": "native-metadata-acceptance",
+      "exit_code": 1,
+      "seconds": 3.824,
+      "stdout_log": "native-metadata-acceptance.stdout.log",
+      "stderr_log": "native-metadata-acceptance.stderr.log"
+    },
+    {
+      "name": "native-sources",
+      "exit_code": 0,
+      "seconds": 7.463,
+      "stdout_log": "native-sources.stdout.log",
+      "stderr_log": "native-sources.stderr.log"
+    },
+    {
+      "name": "native-http-completion",
+      "exit_code": 0,
+      "seconds": 8.024,
+      "stdout_log": "native-http-completion.stdout.log",
+      "stderr_log": "native-http-completion.stderr.log"
+    },
+    {
+      "name": "native-tcp-completion",
+      "exit_code": 0,
+      "seconds": 9.889,
+      "stdout_log": "native-tcp-completion.stdout.log",
+      "stderr_log": "native-tcp-completion.stderr.log"
+    },
+    {
+      "name": "native-seeder",
+      "exit_code": 0,
+      "seconds": 16.904,
+      "stdout_log": "native-seeder.stdout.log",
+      "stderr_log": "native-seeder.stderr.log"
+    },
+    {
+      "name": "native-search",
+      "exit_code": 0,
+      "seconds": 31.639,
+      "stdout_log": "native-search.stdout.log",
+      "stderr_log": "native-search.stderr.log"
+    },
+    {
+      "name": "strict-python",
+      "exit_code": 0,
+      "seconds": 2.194,
+      "stdout_log": "strict-python.stdout.log",
+      "stderr_log": "strict-python.stderr.log"
+    },
+    {
+      "name": "native-metadata-acceptance",
+      "exit_code": 0,
+      "seconds": 4.509,
+      "stdout_log": "native-metadata-acceptance-attempt2.stdout.log",
+      "stderr_log": "native-metadata-acceptance-attempt2.stderr.log"
+    }
+  ],
+  "go": {
+    "go-suite": {
+      "test_events": {
+        "pass": 94,
+        "fail": 0,
+        "skip": 1
+      },
+      "top_level_test_events": 41,
+      "packages": [
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet",
+          "Action": "pass",
+          "Elapsed": 2.922
+        },
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker",
+          "Action": "pass",
+          "Elapsed": 5.478
+        },
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery",
+          "Action": "pass",
+          "Elapsed": 5.47
+        },
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck",
+          "Action": "pass",
+          "Elapsed": 15.414
+        }
+      ],
+      "skips": [
+        "TestInstalledClientSeed"
+      ]
+    },
+    "go-repeat": {
+      "test_events": {
+        "pass": 470,
+        "fail": 0,
+        "skip": 5
+      },
+      "top_level_test_events": 205,
+      "packages": [
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet",
+          "Action": "pass",
+          "Elapsed": 1.422
+        },
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery",
+          "Action": "pass",
+          "Elapsed": 2.867
+        },
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker",
+          "Action": "pass",
+          "Elapsed": 5.72
+        },
+        {
+          "Package": "github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck",
+          "Action": "pass",
+          "Elapsed": 40.813
+        }
+      ],
+      "skips": [
+        "TestInstalledClientSeed",
+        "TestInstalledClientSeed",
+        "TestInstalledClientSeed",
+        "TestInstalledClientSeed",
+        "TestInstalledClientSeed"
+      ]
+    }
+  },
+  "fuzz": {
+    "fuzz-magnet": {
+      "executions": 172534,
+      "passed": true
+    },
+    "fuzz-merge": {
+      "executions": 51841,
+      "passed": true
+    },
+    "fuzz-metadata": {
+      "executions": 169091,
+      "passed": true
+    }
+  },
+  "fuzz_total_executions": 393466,
+  "python_repeat": {
+    "runs": 10,
+    "test_executions": 410,
+    "failures": 0,
+    "errors": 0,
+    "seconds_min": 1.623,
+    "seconds_max": 2.714,
+    "seconds_mean": 2.288
+  },
+  "audit": {
+    "tests": 11,
+    "failures": 3,
+    "errors": 1,
+    "failure_names": [
+      "__main__.CLIAudit.test_metadata_rejects_both_single_and_multifile_layouts",
+      "__main__.CLIAudit.test_metadata_rejects_empty_file_path",
+      "__main__.CLIAudit.test_metadata_rejects_negative_file_lengths"
+    ],
+    "error_names": [
+      "__main__.RealWidgetAudit.test_unknown_provider_count_renders_as_unknown"
+    ]
+  },
+  "coverage_go_function_summary": "github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:49:\t\tdescribeFiles\t\t33.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:60:\t\treport\t\t\t93.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:79:\t\tverify\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:83:\t\tapplyTorrent\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:99:\t\tattachTorrent\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:106:\tinspect\t\t\t71.1%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/inspect.go:238:\tloadPublicTorrent\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/main.go:19:\t\tmain\t\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/merge.go:20:\t\tmergeMetadata\t\t85.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/worker.go:31:\t\trunWorker\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker/worker.go:44:\t\tserveWorker\t\t82.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:44:\t\tAddress\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:58:\t\tDiscover\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:77:\t\tnewLibraryNode\t\t87.5%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:90:\t\tDiscover\t\t75.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:98:\t\tClose\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:102:\t\tPeers\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:103:\t\tNumContacted\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:104:\t\tClose\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:106:\t\tdiscoverWithFactory\t72.7%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:156:\t\tcollectPeers\t\t93.9%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:205:\t\tvalidPeer\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:209:\t\tresolveBootstrapNodes\t76.7%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:274:\t\tlookupBootstrapIP\t66.7%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:290:\t\tNewSession\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:292:\t\tDiscover\t\t71.4%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:341:\t\tClose\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery/dht.go:352:\t\tNodeCount\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/magnet/magnet.go:31:\t\tParse\t\t\t92.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/magnet/magnet.go:75:\t\tdecodeInfoHash\t\t92.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:42:\t\tSample\t\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:54:\t\tSampleStream\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:72:\t\tsampleStream\t\t81.2%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:130:\t\tWithPieceCount\t\t90.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:146:\t\tpieceField\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:165:\t\texchange\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:170:\t\texchangeState\t\t72.4%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:259:\t\tpublicPeer\t\t80.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/check.go:268:\t\tobserve\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/metadata.go:18:\tFetchInfo\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/metadata.go:30:\tFetchInfoStream\t\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/metadata.go:45:\tfetchInfoStream\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/metadata.go:87:\treadInfo\t\t73.9%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:31:\t\tValid\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:37:\t\tEligiblePieces\t\t87.5%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:50:\t\thas\t\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:52:\t\tVerify\t\t\t88.2%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:96:\t\tpickPiece\t\t93.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:121:\ttransfer\t\t93.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:140:\tframe\t\t\t88.9%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:153:\tsendFrame\t\t85.7%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/verify.go:166:\treceivePiece\t\t83.9%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/webseed.go:19:\tSingleFileSeed\t\t81.8%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/webseed.go:37:\tallowedSeed\t\t100.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/webseed.go:41:\tdialPublic\t\t64.3%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/webseed.go:63:\tVerifyWithWebSeed\t0.0%\ngithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck/webseed.go:89:\twebPiece\t\t85.1%\ntotal:\t\t\t\t\t\t\t\t\t\t\t\t(statements)\t\t71.9%\n",
+  "coverage_python_trace_summary": "lines   cov%   module   (path)\n  234     0%   audit_checks   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py)\n  280    85%   benchmark   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\benchmark.py)\n  121    75%   checker_worker   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\checker_worker.py)\n  674    54%   companion   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\companion.py)\n   91    89%   field_reference   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\field_reference.py)\n  215    98%   test_benchmark   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\test_benchmark.py)\n   64    98%   test_checker_worker   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\test_checker_worker.py)\n  177   100%   test_companion   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\test_companion.py)\n  108   100%   test_comparison   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\test_comparison.py)\n   24   100%   test_metadata_cache   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\test_metadata_cache.py)\n  146    58%   test_sources   (C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\test_sources.py)\n",
+  "native_metadata": {
+    "client_version": "v5.2.0",
+    "cases": [
+      {
+        "name": "valid",
+        "hash": "8cb89439fa57b62e62f64705e7985d985914bf5d",
+        "helper_identify_exit": 0,
+        "helper_merge_exit": 0,
+        "http_status": 200,
+        "api_response": "{\"added_torrent_ids\":[\"8cb89439fa57b62e62f64705e7985d985914bf5d\"],\"failure_count\":0,\"pending_count\":0,\"success_count\":1}",
+        "client_accepted": true,
+        "state": "checkingResumeData",
+        "downloaded": 0
+      },
+      {
+        "name": "both_layouts",
+        "hash": "37f74be784138c40c3f61336d62b43dbf2b3623f",
+        "helper_identify_exit": 0,
+        "helper_merge_exit": 0,
+        "http_status": 200,
+        "api_response": "{\"added_torrent_ids\":[\"37f74be784138c40c3f61336d62b43dbf2b3623f\"],\"failure_count\":0,\"pending_count\":0,\"success_count\":1}",
+        "client_accepted": true,
+        "state": "checkingResumeData",
+        "downloaded": 0
+      },
+      {
+        "name": "negative_file_length",
+        "hash": "47a2a5ae5a490bc6ebd511c4b4b658fd38e3bd1c",
+        "helper_identify_exit": 0,
+        "helper_merge_exit": 0,
+        "http_status": 415,
+        "api_response": "Error: 'checked.torrent' is not a valid torrent file.",
+        "client_accepted": false,
+        "state": null,
+        "downloaded": 0
+      },
+      {
+        "name": "empty_file_path",
+        "hash": "09211e4d363d3f3d5c3c9e189d8ce3d2346ea94c",
+        "helper_identify_exit": 0,
+        "helper_merge_exit": 0,
+        "http_status": 415,
+        "api_response": "Error: 'checked.torrent' is not a valid torrent file.",
+        "client_accepted": false,
+        "state": null,
+        "downloaded": 0
+      }
+    ]
+  },
+  "native_http": {
+    "candidates": 2,
+    "results": {
+      "543ba57511c20bdbaece183401811e5a0a71836f": {
+        "first_piece_seconds": 4.664,
+        "completed_seconds": 4.664
+      },
+      "27ef8f5d0caf75df63fe437c5953097f7d68f1d8": {
+        "first_piece_seconds": 4.644,
+        "completed_seconds": 4.644
+      }
+    },
+    "full_completion_fixture": true,
+    "identical_content_bytes": 65536
+  },
+  "native_tcp": {
+    "full_completion_fixture": true,
+    "transport": "TCP peer",
+    "payload_bytes_each": 65536,
+    "results": {
+      "543ba57511c20bdbaece183401811e5a0a71836f": {
+        "first_piece_seconds": 4.673,
+        "completed_seconds": 6.127
+      },
+      "27ef8f5d0caf75df63fe437c5953097f7d68f1d8": {
+        "first_piece_seconds": 4.678,
+        "completed_seconds": 6.139
+      }
+    },
+    "served_payload_bytes": 131072,
+    "discovery_enabled": false,
+    "interface": "127.0.0.1"
+  },
+  "gui": {
+    "simulated_network": true,
+    "real_tk_widgets": true,
+    "metrics": {
+      "workers": 3,
+      "selected": 5,
+      "first_result_ms": 309,
+      "unique": 5,
+      "candidates": [
+        {
+          "selected_index": 0,
+          "finished_ms": 308,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 1,
+          "finished_ms": 309,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 2,
+          "finished_ms": 310,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 3,
+          "finished_ms": 611,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 4,
+          "finished_ms": 611,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ],
+      "ranking_ms": 613,
+      "first_visible_ms": 386,
+      "final_visible_ms": 645,
+      "verification_ms": 250,
+      "inconclusive_trials": 0,
+      "first_verified_ms": 895
+    }
+  }
+}

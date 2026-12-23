@@ -1,0 +1,27 @@
+{
+  "candidates": 5,
+  "results": {
+    "543ba57511c20bdbaece183401811e5a0a71836f": {
+      "first_piece_seconds": 4.699,
+      "completed_seconds": 4.699
+    },
+    "27ef8f5d0caf75df63fe437c5953097f7d68f1d8": {
+      "first_piece_seconds": 4.426,
+      "completed_seconds": 4.426
+    },
+    "9aa6ecfac9b17819eb5ea056832dc72be1756dac": {
+      "first_piece_seconds": 4.421,
+      "completed_seconds": 4.421
+    },
+    "c0d0720c517b4ad967316dde6773b860277c6415": {
+      "first_piece_seconds": 9.004,
+      "completed_seconds": 9.004
+    },
+    "313e05004d6513724ee9b166ca25073fee704407": {
+      "first_piece_seconds": 8.989,
+      "completed_seconds": 8.989
+    }
+  },
+  "full_completion_fixture": true,
+  "identical_content_bytes": 65536
+}

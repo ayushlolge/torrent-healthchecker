@@ -1,0 +1,6 @@
+Installed client v5.2.0
+=== RUN   TestInstalledClientSeed
+    client_test.go:55: piece verified; 65673 requested bytes; 65673 received bytes; 2 ms; 
+--- PASS: TestInstalledClientSeed (0.03s)
+PASS
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck	4.217s

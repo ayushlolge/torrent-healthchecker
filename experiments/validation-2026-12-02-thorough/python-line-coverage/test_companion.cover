@@ -1,0 +1,196 @@
+    1: import unittest
+    1: from unittest.mock import Mock, patch
+       
+    1: from companion import Client, Window, add_result, comparison_input, evidence, metadata_details, provider_error, rank, recommendation, verify_best
+       
+       
+    1: def candidate(status, covered=4, complete=1, active=2, seeds=100):
+   21:     process = Mock()
+   21:     process.communicate.return_value = ('{"Status":"' + status + '"}', "")
+   42:     return {"nbSeeders": seeds, "process": process, "report": {"pieces": 4,
+   21:             "sample": {"Covered": covered, "Maps": active, "Complete": complete, "Active": active}}}
+       
+       
+    2: class ComparisonTests(unittest.TestCase):
+    1:     def test_recommendation_distinguishes_equal_support_from_missing_maps(self):
+    3:         rows = [dict(candidate(""),fileName=name) for name in ("First", "Second")]
+    1:         tied = recommendation(rows)
+    1:         self.assertIn("First, Second", tied)
+    1:         self.assertIn("equally supported", tied)
+    1:         self.assertIn("all pieces advertised in each sample", tied)
+    1:         self.assertIn("No verified transfer yet", tied)
+    3:         for row in rows:
+    2:             row["report"]["sample"].update(Maps=0, Covered=0, Complete=0, Active=0)
+    1:         unknown = recommendation(rows)
+    1:         self.assertIn("Coverage unknown", unknown)
+    1:         self.assertIn("no sampled peer supplied a usable piece map", unknown)
+    1:         self.assertNotIn("equally supported", unknown)
+    1:         rows[0]["trial"] = {"Status":"piece verified"}
+    1:         self.assertIn("Verified to start · First", recommendation(rows))
+    1:         self.assertIn("Coverage unknown", recommendation(rows))
+    1:         rows[0]["report"]["sample"].update(Maps=1, Covered=3)
+    1:         self.assertIn("Completion coverage is incomplete", recommendation(rows))
+       
+    1:     def test_metadata_file_inspection_includes_ancillary_files(self):
+    2:         row={"report":{"metadata_name":"film","file_count":3,"size":101,"piece_length":64,
+    1:             "eligible_trial_pieces":2,"files":[{"path":"film.avi","length":100},{"path":"extra.txt","length":1}]}}
+    1:         details=metadata_details(row)
+    1:         self.assertIn("extra.txt",details)
+    1:         self.assertIn("Showing 2 of 3 files",details)
+    1:         with self.assertRaises(ValueError):metadata_details({})
+    1:     def test_comparison_export_preserves_public_inputs_and_excludes_process(self):
+    2:         row={"fileName":"movie","fileUrl":"magnet:example","nbSeeders":132,"process":Mock(),
+    1:              "report":{"sample":{"Checked":0}}}
+    1:         result=comparison_input([row],"movie 1999")
+    1:         self.assertEqual(result["candidates"],[{"fileName":"movie","fileUrl":"magnet:example","nbSeeders":132}])
+    1:         self.assertEqual(result["observations"],[{"report":row["report"]}])
+    1:         self.assertIn("captured_at",result)
+    1:         error={"fileName":"Jackett: api key error!","fileSize":-1,"nbSeeders":-1}
+    1:         self.assertTrue(provider_error(error))
+    1:         self.assertFalse(provider_error({"fileName":"An Error Movie","fileSize":-1,"nbSeeders":-1}))
+    1:         with self.assertRaises(ValueError):comparison_input([error],"query")
+    1:     def test_verified_piece_preserves_partial_completion_evidence(self):
+    1:         row=candidate("",covered=3,complete=0)
+    1:         row["report"]["sample"].update(Checked=8,Singles=2)
+    1:         row["trial"]={"Status":"piece verified","Source":"web seed","Milliseconds":1000,"Requested":4096,"Detail":""}
+    1:         transfer,availability=evidence(row)
+    1:         self.assertIn("piece verified from web seed",transfer)
+    1:         self.assertIn("3/4 pieces advertised",availability)
+    1:         self.assertIn("2 pieces advertised by only one",availability)
+       
+    1:     def test_discovery_silence_stays_unknown_even_after_web_seed_success(self):
+    1:         row=candidate("",covered=0,complete=0,active=0)
+    1:         row["report"].update(nodes_contacted=4,dht_responses=0)
+    1:         row["report"]["sample"]["Checked"]=0
+    1:         row["trial"]={"Status":"piece verified","Source":"web seed","Milliseconds":1000,"Requested":4,"Detail":""}
+    1:         transfer,availability=evidence(row)
+    1:         self.assertIn("piece verified",transfer)
+    1:         self.assertIn("coverage unknown",availability)
+    1:         self.assertIn("discovery received no replies",availability)
+    1:         row["report"]["dht_responses"]=1
+    1:         self.assertNotIn("discovery received no replies",evidence(row)[1])
+       
+    1:     def test_equivalent_claims(self):
+    1:         corrupt = candidate("inconclusive")
+    1:         good = candidate("piece verified", seeds=3)
+    1:         third = candidate("piece verified")
+    1:         rows = [corrupt, good, third]
+    3:         verify_best(rows, lambda: None)
+    1:         self.assertIs(max(rows, key=rank), good)
+    1:         third["process"].communicate.assert_not_called()
+       
+    1:     def test_trial_skips_ineligible_and_stops_at_success_or_budget(self):
+    1:         oversized, unknown = candidate("trial unavailable"), candidate("trial unavailable")
+    1:         oversized["report"]["eligible_trial_pieces"] = 0
+    1:         unknown["report"]["pieces"] = 0
+    1:         failed, good, last = candidate("trial unavailable"), candidate("piece verified"), candidate("piece verified")
+    3:         verify_best([oversized, unknown, failed, good, last], lambda: None)
+    4:         for row in (oversized, unknown, last):
+    3:             row["process"].communicate.assert_not_called()
+    1:         self.assertEqual(good["trial"]["Status"], "piece verified")
+    4:         misses = [candidate("inconclusive") for _ in range(3)]
+    3:         verify_best(misses, lambda: None)
+    1:         misses[-1]["process"].communicate.assert_not_called()
+       
+    1:     def test_recommendation_separates_observed_transfer_and_coverage(self):
+    1:         partial = dict(candidate("",covered=1,complete=0),fileName="Partial",trial={"Status":"piece verified"})
+    1:         full = dict(candidate(""),fileName="Full")
+    1:         message = recommendation([partial,full])
+    1:         self.assertIn("Verified to start · Partial",message)
+    1:         self.assertIn("Strongest evidence of finishing · Full",message)
+    1:         self.assertIn("Completion coverage is incomplete",recommendation([partial]))
+    1:         self.assertIn("equally supported",recommendation([full,dict(full,fileName="Equal")]))
+       
+    1:     def test_checked_https_add_uses_pinned_metadata(self):
+    1:         client=Mock()
+    1:         row={"fileUrl":"https://provider.invalid/current.torrent","report":{"hash":"checked"}}
+    2:         with self.assertRaises(ValueError):
+    1:             add_result(client,row,stopped="true")
+    2:         with patch("companion.merged_metadata",return_value=b"checked torrent"):
+    1:             add_result(client,dict(row,_torrent_bytes=b"checked torrent"),stopped="true")
+    1:         client.add_metadata.assert_called_once_with(b"checked torrent",stopped="true")
+    1:         client.call.assert_not_called()
+       
+    1:     def test_collective_coverage_then_complete_then_active(self):
+    1:         full = candidate("", 4, 0, 2)
+    1:         partial = candidate("", 3, 0, 5)
+    1:         unknown = candidate("", 0, 0, 0)
+    1:         seed = candidate("", 4, 1, 1)
+    1:         self.assertEqual(sorted([partial,unknown,seed,full],key=rank,reverse=True),[seed,full,partial,unknown])
+       
+    1:     def test_route_guard(self):
+    1:         import json
+    2:         p = {"proxy_type":"None","current_network_interface":"","current_interface_address":"",
+    1:              "dht":True,"i2p_enabled":False,"encryption":0,"bittorrent_protocol":0}
+    1:         client = Client(8080)
+    1:         client.call = Mock(return_value=json.dumps(p))
+    1:         client.check_network()
+   10:         for changes in ({"proxy_type":"SOCKS5"},{"current_network_interface":"vpn"},
+    1:                         {"current_interface_address":"127.0.0.1"},{"dht":False},
+    1:                         {"encryption":1},{"bittorrent_protocol":2},{"encryption":None},{"bittorrent_protocol":None}):
+    8:             client.call.return_value = json.dumps(p | changes)
+   16:             with self.assertRaises(ValueError):
+    8:                 client.check_network()
+    1:         client.call.return_value = "{}"
+    2:         with self.assertRaises(ValueError):
+    1:             client.check_network()
+       
+       
+    2: class SelectionTests(unittest.TestCase):
+    1:     def setUp(self):
+    4:         self.window = Window.__new__(Window)
+   64:         self.window.rows = [dict(fileName=f"Result {i}", fileUrl=f"magnet:{i}",
+   64:             fileSize=100, nbSeeders=i, siteUrl="provider") for i in range(7)]
+    4:         self.window.row_choices = Window.choice_keys(self.window.rows)
+    4:         self.window.choices = set()
+    4:         self.window.busy = False
+    4:         self.window.table = Mock()
+    4:         self.window.table.focus.return_value = ""
+    4:         self.window.table.get_children.return_value = ()
+    4:         self.window.status = Mock()
+    4:         self.window.selection_count = Mock()
+       
+    1:     def test_sixth_choice_is_rejected_and_unchecking_frees_a_slot(self):
+    1:         window = self.window
+    7:         for i in range(6):
+    6:             window.toggle_selection(str(i))
+    1:         self.assertEqual(window.table.selection_set.call_args.args[0], list(map(str, range(5))))
+    1:         self.assertIn("Five torrents", window.status.set.call_args.args[0])
+    1:         window.toggle_selection("1")
+    1:         window.toggle_selection("5")
+    1:         self.assertEqual(window.table.selection_set.call_args.args[0], ["0", "2", "3", "4", "5"])
+    1:         window.clear_selection()
+    1:         self.assertEqual(window.table.selection_set.call_args.args[0], [])
+    1:         window.selection_count.set.assert_called_with("0 / 5 selected")
+       
+    1:     def test_reranking_keeps_the_same_torrent_checked_and_focused(self):
+    1:         window = self.window
+    1:         window.toggle_selection("0")
+    1:         window.table.focus.return_value = "0"
+    1:         window.render(list(reversed(window.rows)))
+    1:         window.table.selection_set.assert_called_with(["6"])
+    1:         window.table.focus.assert_called_with("6")
+    1:         window.table.set.assert_any_call("6", "chosen", "☑")
+       
+    1:     def test_identical_provider_rows_can_be_checked_individually(self):
+    1:         window = self.window
+    8:         window.render([dict(window.rows[0]) for _ in range(7)])
+    1:         window.toggle_selection("0")
+    1:         window.table.selection_set.assert_called_with(["0"])
+    7:         for i in range(1, 7):
+    6:             window.toggle_selection(str(i))
+    1:         window.table.selection_set.assert_called_with(["0", "1", "2", "3", "4"])
+       
+    1:     def test_partial_results_keep_pending_choices_and_busy_input_is_ignored(self):
+    1:         window = self.window
+    1:         window.toggle_selection("0")
+    1:         window.toggle_selection("1")
+    1:         rows = window.rows[:2]
+    1:         window.busy = True
+    1:         window.render(rows[1:])
+    1:         window.clear_selection()
+    1:         window.toggle_selection("0")
+    1:         self.assertEqual(len(window.choices), 2)
+    1:         window.busy = False
+    1:         window.render(rows)
+    1:         window.table.selection_set.assert_called_with(["0", "1"])

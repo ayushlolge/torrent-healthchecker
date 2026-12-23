@@ -1,0 +1,11 @@
+{
+  "candidates": 1,
+  "results": {
+    "543ba57511c20bdbaece183401811e5a0a71836f": {
+      "first_piece_seconds": 2.883,
+      "completed_seconds": 4.439
+    }
+  },
+  "full_completion_fixture": true,
+  "identical_content_bytes": 65536
+}

@@ -1,0 +1,7 @@
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker [build failed]
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery [build failed]
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet [build failed]
+FAIL	github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck [build failed]
+FAIL
+# runtime/cgo
+cc1.exe: sorry, unimplemented: 64-bit mode not compiled in

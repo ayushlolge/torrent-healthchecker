@@ -1,0 +1,157 @@
+{
+  "mode": "controlled 50 ms preparation and 300 ms sample per candidate",
+  "comparisons": [
+    {
+      "workers": 1,
+      "selected": 1,
+      "unique": 1,
+      "first_result_ms": 365,
+      "ranking_ms": 366,
+      "candidates": [
+        {
+          "selected_index": 0,
+          "finished_ms": 365,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ],
+      "ranked_hashes": [
+        "0"
+      ]
+    },
+    {
+      "workers": 3,
+      "selected": 1,
+      "unique": 1,
+      "first_result_ms": 357,
+      "ranking_ms": 359,
+      "candidates": [
+        {
+          "selected_index": 0,
+          "finished_ms": 357,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ],
+      "ranked_hashes": [
+        "0"
+      ]
+    },
+    {
+      "workers": 1,
+      "selected": 5,
+      "unique": 5,
+      "first_result_ms": 564,
+      "ranking_ms": 1767,
+      "candidates": [
+        {
+          "selected_index": 0,
+          "finished_ms": 564,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 1,
+          "finished_ms": 864,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 2,
+          "finished_ms": 1165,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 3,
+          "finished_ms": 1466,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 4,
+          "finished_ms": 1767,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ],
+      "ranked_hashes": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "workers": 3,
+      "selected": 5,
+      "unique": 5,
+      "first_result_ms": 403,
+      "ranking_ms": 705,
+      "candidates": [
+        {
+          "selected_index": 1,
+          "finished_ms": 403,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 2,
+          "finished_ms": 403,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 0,
+          "finished_ms": 403,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 4,
+          "finished_ms": 704,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        },
+        {
+          "selected_index": 3,
+          "finished_ms": 704,
+          "checked": 8,
+          "responding": 2,
+          "coverage_unknown": false,
+          "error": null
+        }
+      ],
+      "ranked_hashes": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    }
+  ]
+}

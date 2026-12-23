@@ -1,0 +1,16 @@
+Installed client v5.2.0
+{
+  "candidates": 2,
+  "results": {
+    "543ba57511c20bdbaece183401811e5a0a71836f": {
+      "first_piece_seconds": 4.664,
+      "completed_seconds": 4.664
+    },
+    "27ef8f5d0caf75df63fe437c5953097f7d68f1d8": {
+      "first_piece_seconds": 4.644,
+      "completed_seconds": 4.644
+    }
+  },
+  "full_completion_fixture": true,
+  "identical_content_bytes": 65536
+}

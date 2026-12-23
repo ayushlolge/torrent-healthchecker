@@ -1,0 +1,10 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/3 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 3/3 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 27669 (9219/sec), new interesting: 27 (total: 30)
+fuzz: elapsed: 6s, execs: 43955 (5429/sec), new interesting: 44 (total: 47)
+fuzz: elapsed: 9s, execs: 51841 (2629/sec), new interesting: 52 (total: 55)
+fuzz: elapsed: 12s, execs: 51841 (0/sec), new interesting: 52 (total: 55)
+fuzz: elapsed: 15s, execs: 51841 (0/sec), new interesting: 52 (total: 55)
+fuzz: elapsed: 16s, execs: 51841 (0/sec), new interesting: 52 (total: 55)
+PASS
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker	18.493s

@@ -1,0 +1,83 @@
+[
+  {
+    "name": "go-patched",
+    "command": [
+      "go",
+      "test",
+      "-count=1",
+      "./..."
+    ],
+    "exit_code": 0,
+    "seconds": 12.661
+  },
+  {
+    "name": "python-patched",
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover"
+    ],
+    "exit_code": 0,
+    "seconds": 1.623
+  },
+  {
+    "name": "build-patched",
+    "command": [
+      "go",
+      "build",
+      "-o",
+      "healthchecker.exe",
+      "./cmd/healthchecker"
+    ],
+    "exit_code": 0,
+    "seconds": 0.613
+  },
+  {
+    "name": "vet-patched",
+    "command": [
+      "go",
+      "vet",
+      "./..."
+    ],
+    "exit_code": 0,
+    "seconds": 0.898
+  },
+  {
+    "name": "race",
+    "command": [
+      "go",
+      "test",
+      "-race",
+      "-count=1",
+      "./..."
+    ],
+    "exit_code": 1,
+    "seconds": 9.336
+  },
+  {
+    "name": "native-tcp",
+    "command": [
+      "python",
+      "-B",
+      "live_smoke.py",
+      "--peer-completion-fixture",
+      "--output",
+      "validation-astra-followup/native-tcp.json"
+    ],
+    "exit_code": 0,
+    "seconds": 8.544
+  },
+  {
+    "name": "native-sources",
+    "command": [
+      "python",
+      "-B",
+      "live_smoke.py",
+      "--source-fixture"
+    ],
+    "exit_code": 0,
+    "seconds": 7.333
+  }
+]

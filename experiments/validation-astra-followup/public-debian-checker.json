@@ -1,0 +1,180 @@
+{
+  "eligible": true,
+  "decision_window_seconds": 40,
+  "reference_submitted": true,
+  "observations": [
+    {
+      "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+      "report": {
+        "dht_responses": 10,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 15124,
+        "endpoints": 64,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-DVD-1.iso",
+            "length": 3964551168
+          }
+        ],
+        "hash": "b5641b50d87b711136979587924e52778339e700",
+        "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 24,
+        "peer_limit_reached": true,
+        "piece_length": 262144,
+        "pieces": 15124,
+        "routing_nodes": 12,
+        "sample": {
+          "Checked": 8,
+          "Active": 2,
+          "Maps": 2,
+          "Complete": 2,
+          "Covered": 15124,
+          "Singles": 0
+        },
+        "size": 3964551168,
+        "traversal_complete": false
+      },
+      "trial": {
+        "Peer": "176.113.43.15:33033",
+        "Source": "peer",
+        "Status": "piece verified",
+        "Detail": "",
+        "Requested": 262144,
+        "Received": 262144,
+        "Milliseconds": 1965
+      }
+    },
+    {
+      "fileName": "debian-13.8.0-amd64-netinst.iso",
+      "report": {
+        "dht_responses": 13,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 3032,
+        "endpoints": 64,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-netinst.iso",
+            "length": 794820608
+          }
+        ],
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 22,
+        "peer_limit_reached": true,
+        "piece_length": 262144,
+        "pieces": 3032,
+        "routing_nodes": 12,
+        "sample": {
+          "Checked": 8,
+          "Active": 0,
+          "Maps": 0,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 794820608,
+        "traversal_complete": false
+      }
+    }
+  ],
+  "comparison_choice": "b5641b50d87b711136979587924e52778339e700",
+  "comparison_leaders": [
+    "b5641b50d87b711136979587924e52778339e700"
+  ],
+  "verification_effect": "confirmed choice",
+  "verification_changed_choice": false,
+  "hash": "b5641b50d87b711136979587924e52778339e700",
+  "decision_seconds": 16.416,
+  "check_payload_requested": 262144,
+  "check_payload_received": 262144,
+  "trials": [
+    {
+      "Peer": "176.113.43.15:33033",
+      "Source": "peer",
+      "Status": "piece verified",
+      "Detail": "",
+      "Requested": 262144,
+      "Received": 262144,
+      "Milliseconds": 1965
+    }
+  ],
+  "comparison_metrics": {
+    "workers": 3,
+    "selected": 2,
+    "first_result_ms": 11596,
+    "unique": 2,
+    "candidates": [
+      {
+        "selected_index": 0,
+        "finished_ms": 11595,
+        "checked": 8,
+        "responding": 0,
+        "coverage_unknown": true,
+        "error": null
+      },
+      {
+        "selected_index": 1,
+        "finished_ms": 14441,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      }
+    ],
+    "ranking_ms": 14445
+  },
+  "reference_rate_bytes_per_second": 32768,
+  "reference_window_seconds": 40,
+  "first_piece_seconds": null,
+  "completed_seconds": null,
+  "submission_seconds": 16.43,
+  "first_connected_seconds": 17.84,
+  "first_payload_seconds": 20.749,
+  "downloaded_bytes": 926779,
+  "telemetry_samples": 137,
+  "telemetry_error": null,
+  "observed_transports": [
+    "BT",
+    "Web",
+    "\u03bcTP"
+  ],
+  "helper_source": "peer",
+  "helper_peer": "176.113.43.15:33033",
+  "helper_peer_match": "no match observed",
+  "polling_interval_seconds": 0.25,
+  "decision_to_first_piece_seconds": null,
+  "decision_to_completion_seconds": null,
+  "native_start_seconds": 17.805,
+  "native_observation": "partial transfer",
+  "outcome": "window elapsed",
+  "profile_warmup_seconds": 0,
+  "client_version": "v5.2.0",
+  "network_settings": {
+    "proxy_type": "None",
+    "current_network_interface": "",
+    "current_interface_address": "",
+    "i2p_enabled": false,
+    "dht": true,
+    "pex": true,
+    "lsd": true,
+    "encryption": 0,
+    "bittorrent_protocol": 0,
+    "listen_port": 31750,
+    "max_connec": 500,
+    "max_connec_per_torrent": 100,
+    "dl_limit": 0,
+    "up_limit": 0
+  },
+  "started_at": "2026-12-02T05:32:17.321331+00:00",
+  "finished_at": "2026-12-02T05:33:15.278804+00:00",
+  "verification_budget": {
+    "piece_bytes_per_candidate": 4194304,
+    "seconds_per_candidate": 30,
+    "candidates": 2,
+    "total_piece_bytes": 8388608
+  }
+}

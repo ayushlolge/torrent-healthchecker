@@ -1,0 +1,73 @@
+{
+  "mode": "Live public samples and bounded verification using the actual checker",
+  "candidates": 1,
+  "network_accuracy_evidence": true,
+  "metrics": {
+    "workers": 3,
+    "selected": 1,
+    "unique": 1,
+    "first_result_ms": 9590,
+    "ranking_ms": 9593,
+    "candidates": [
+      {
+        "selected_index": 0,
+        "finished_ms": 9590,
+        "checked": 8,
+        "responding": 1,
+        "coverage_unknown": false,
+        "error": null
+      }
+    ],
+    "first_visible_ms": 9605,
+    "final_visible_ms": 9606,
+    "verification_ms": 6297,
+    "inconclusive_trials": 0,
+    "first_verified_ms": 15903
+  },
+  "observations": [
+    {
+      "fileName": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+      "fileUrl": "magnet:?xt=urn:btih:944A0251967AA4CFA96CA63617F874DF03176A0E&dn=Big%20Buck%20Bunny%202008%20720p%20BluRay%20x264-DON%28No%20Rars%29&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "report": {
+        "dht_responses": 17,
+        "discovery_timed_out": true,
+        "eligible_trial_pieces": 740,
+        "endpoints": 17,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "Big Buck Bunny 2008 720p BluRay x264-DON.mkv",
+            "length": 387492860
+          }
+        ],
+        "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+        "metadata_name": "Big Buck Bunny 2008 720p BluRay x264-DON",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 33,
+        "peer_limit_reached": false,
+        "piece_length": 524288,
+        "pieces": 740,
+        "routing_nodes": 13,
+        "sample": {
+          "Checked": 8,
+          "Active": 1,
+          "Maps": 1,
+          "Complete": 0,
+          "Covered": 29,
+          "Singles": 29
+        },
+        "size": 387492860,
+        "traversal_complete": false
+      },
+      "trial": {
+        "Source": "peer",
+        "Status": "piece verified",
+        "Detail": "",
+        "Requested": 524288,
+        "Received": 524288,
+        "Milliseconds": 6237
+      }
+    }
+  ],
+  "comparative_accuracy_benchmark": false
+}

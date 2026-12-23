@@ -1,0 +1,15 @@
+{"ImportPath":"runtime/cgo","Action":"build-output","Output":"# runtime/cgo\n"}
+{"ImportPath":"runtime/cgo","Action":"build-output","Output":"cc1.exe: sorry, unimplemented: 64-bit mode not compiled in\r\n"}
+{"ImportPath":"runtime/cgo","Action":"build-fail"}
+{"Time":"2026-12-02T10:28:43.2348509+05:30","Action":"start","Package":"github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker"}
+{"Time":"2026-12-02T10:28:43.2353829+05:30","Action":"output","Package":"github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker","Output":"FAIL\tgithub.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker [build failed]\n"}
+{"Time":"2026-12-02T10:28:43.2353829+05:30","Action":"fail","Package":"github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker","Elapsed":0.001,"FailedBuild":"runtime/cgo"}
+{"Time":"2026-12-02T10:28:43.5152199+05:30","Action":"start","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"}
+{"Time":"2026-12-02T10:28:43.5152199+05:30","Action":"output","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery","Output":"FAIL\tgithub.com/torrent-healthchecker/torrent-healthchecker/internal/discovery [build failed]\n"}
+{"Time":"2026-12-02T10:28:43.5152199+05:30","Action":"fail","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery","Elapsed":0,"FailedBuild":"runtime/cgo"}
+{"Time":"2026-12-02T10:28:43.522086+05:30","Action":"start","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"}
+{"Time":"2026-12-02T10:28:43.5238734+05:30","Action":"output","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet","Output":"FAIL\tgithub.com/torrent-healthchecker/torrent-healthchecker/internal/magnet [build failed]\n"}
+{"Time":"2026-12-02T10:28:43.5238734+05:30","Action":"fail","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet","Elapsed":0.002,"FailedBuild":"runtime/cgo"}
+{"Time":"2026-12-02T10:28:44.6748158+05:30","Action":"start","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"}
+{"Time":"2026-12-02T10:28:44.6748158+05:30","Action":"output","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck","Output":"FAIL\tgithub.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck [build failed]\n"}
+{"Time":"2026-12-02T10:28:44.6748158+05:30","Action":"fail","Package":"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck","Elapsed":0,"FailedBuild":"runtime/cgo"}

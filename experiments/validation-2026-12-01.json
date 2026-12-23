@@ -1,0 +1,168 @@
+{
+  "observed_date": "2026-12-01",
+  "metadata_overlap_controlled": {
+    "discovery_delay_ms": 300,
+    "metadata_delay_ms": 200,
+    "sequential_ms": 500.8174,
+    "overlapped_ms": 300.5102,
+    "scope": "Controlled scheduling of discovery and metadata only; no public-network speed claim",
+    "reproduce": "go test -v ./internal/peercheck -run TestMetadataOverlapTiming"
+  },
+  "debian_paired_diagnostic": {
+    "torrent": "debian-13.8.0-amd64-netinst.iso",
+    "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+    "window_seconds": 40,
+    "checker": {
+      "endpoints": 0,
+      "nodes_contacted": 4,
+      "discovery_timed_out": false,
+      "sample": {
+        "Checked": 0,
+        "Active": 0,
+        "Maps": 0,
+        "Complete": 0,
+        "Covered": 0,
+        "Singles": 0
+      },
+      "pieces": 3032,
+      "piece_length": 262144,
+      "size": 794820608,
+      "trial": {
+        "Source": "web seed",
+        "Status": "piece verified",
+        "Requested": 262144,
+        "Received": 262144,
+        "Milliseconds": 7229
+      }
+    },
+    "qbittorrent": {
+      "version": "5.2.0",
+      "rate_limit_bytes_per_second": 32768,
+      "first_piece_seconds": 24.15,
+      "downloaded_bytes": 330318,
+      "peak_connected_peers": 2,
+      "peak_connected_seeds": 2,
+      "observed_transports": [
+        "Web",
+        "\u00b5TP"
+      ],
+      "transports_with_downloaded_bytes": [
+        "Web"
+      ]
+    },
+    "interpretation": "Web-seed fallback supplied valid data despite absent DHT peers. Unequal transfer limits preclude a client speed comparison. One torrent cannot establish ranking accuracy.",
+    "reproduce": "python -B live_smoke.py --paired"
+  },
+  "public_pair_screening": {
+    "catalog_refresh": "public-catalog-screening-2026-12-01.json",
+    "catalog_refresh_status": "HTTP 403 for all four freely licensed film queries",
+    "alternative_source": "https://linuxtracker.org/torrents/?q=debian",
+    "alternative_source_status": "HTTP 403",
+    "film_case": "public-film-720p-pair.json",
+    "film_case_status": "Neither candidate supplied metadata within the eight-second diagnostic window. Contents and equivalence remain unverified; no payload trial or ranking win recorded.",
+    "default_ranking_changed": false,
+    "matched_public_case": "public-debian-pair.json",
+    "matched_public_case_status": "Both candidates verified; both independently started under equal reference conditions; no accuracy win. Dated catalog estimates and identity-validation details retained in the case."
+  },
+  "retained_measurements": {
+    "scheduler": "timing-2026-12-01.json",
+    "visible_ui_one": "ui-one-2026-12-01.json",
+    "visible_ui_five": "ui-five-2026-12-01.json",
+    "qbittorrent_reference_one": "reference-one-2026-12-01.json",
+    "qbittorrent_reference_five": "reference-five-2026-12-01.json",
+    "live_ui_one": "live-ui-one-2026-12-01.json",
+    "live_ui_five": "live-ui-five-2026-12-01.json",
+    "network_recovery": "network-diagnostic-90s-2026-12-01.json",
+    "matched_film": "public-film-720p-don-pair.json",
+    "go_test_events": "go-tests-2026-12-01.jsonl"
+  },
+  "verification": {
+    "python_unit_tests": 25,
+    "go_tests": "Fresh full suite passed, 72 passing test/subtest events across four packages, zero failures; installed-client seed fixture is opt-in and has separate earlier successful execution evidence",
+    "go_vet": "passed after final suite",
+    "helper_rebuilt": true,
+    "installed_client_metadata_and_piece_fixture": "Matching metadata and 65,673-byte piece verified against installed qBittorrent 5.2.0",
+    "test_windows_closed": true
+  },
+  "roadmap_audit": [
+    {
+      "step": 1,
+      "state": "Implemented and measured, including live UI baseline",
+      "evidence": [
+        "timing-2026-12-01.json",
+        "ui-one-2026-12-01.json",
+        "ui-five-2026-12-01.json",
+        "live-ui-one-2026-12-01.json",
+        "live-ui-five-2026-12-01.json",
+        "reference-one-2026-12-01.json",
+        "reference-five-2026-12-01.json"
+      ],
+      "scope": "Live one-candidate first/final visible ranking at 9.605/9.606 seconds and verified total 15.903 seconds excluding the wait for the Verify click. Live five-candidate first/final visible ranking at 6.792/21.729 seconds, two inconclusive trials and null first-verified time. Peer responses, missing coverage and errors retained per candidate. Actual independent qBittorrent completion outcomes for one/five generated identical-content fixtures are separate from public UI measurements and simulated fixtures."
+    },
+    {
+      "step": 2,
+      "state": "Implemented and evaluated",
+      "evidence": [
+        "test_comparison.py",
+        "timing-2026-12-01.json"
+      ],
+      "scope": "Info-hash deduplication, three concurrent candidates, progressive callbacks and stable input-order ties."
+    },
+    {
+      "step": 3,
+      "state": "Implemented and tested",
+      "evidence": [
+        "internal/peercheck/stream_test.go",
+        "internal/peercheck/metadata_stream_test.go"
+      ],
+      "scope": "Known-metadata availability and uncached-magnet metadata overlap discovery. Up to eight simultaneous TCP checks per candidate, three candidates. Metadata requests join before availability sampling."
+    },
+    {
+      "step": 4,
+      "state": "Implemented and tested",
+      "evidence": [
+        "internal/peercheck/pipeline_test.go",
+        "internal/peercheck/verify_test.go",
+        "cmd/healthchecker/worker_test.go"
+      ],
+      "scope": "Four 16 KiB requests; complete SHA-1 check; corrupt, duplicate, reordered and invalid blocks; cancellation; one piece at most 4 MiB and 30 seconds; worker caps comparison at two attempts."
+    },
+    {
+      "step": 5,
+      "state": "Implemented and verified with controlled UDP and informative public observations",
+      "evidence": [
+        "internal/discovery/session_test.go",
+        "internal/discovery/library_test.go",
+        "network-diagnostic-2026-12-01.json",
+        "network-diagnostic-90s-2026-12-01.json",
+        "public-debian-pair.json"
+      ],
+      "scope": "Shared routing table tested across concurrent and later lookups; retained routing state observed in repeated public lookups. Real UDP library test validates get_peers, read-only flag and absence of announce_peer after a token and full traversal. Paired diagnostics identified useful web-seed fallback; later public checks verified direct-peer transfers too. Public DHT recovered without a network switch, including in the first sample of the longer run. The earlier cause remains undetermined; no automatic setting change was made."
+    },
+    {
+      "step": 6,
+      "state": "Implemented and tested",
+      "evidence": [
+        "internal/peercheck/check_test.go",
+        "test_companion.py"
+      ],
+      "scope": "Verified transfer, advertised union coverage, complete-copy claims and singly advertised pieces remain separate; missing maps stay unknown."
+    },
+    {
+      "step": 7,
+      "state": "Benchmark gate evaluated; retain current default",
+      "evidence": [
+        "public-debian-pair.json",
+        "public-film-720p-don-pair.json",
+        "test_benchmark.py",
+        "internal/peercheck/verify_test.go"
+      ],
+      "scope": "Matched public installer and film alternatives evaluated under current, proposed and listed-count rules using shared observations and independent equal-budget qBittorrent reference windows. Dated source estimates, identity checks, title/metadata acceptance limits, ties and failures retained. One film run chose the zero-listed-seed result and alone produced an independent reference piece at 28.448 seconds. Its sample advertised only 29/740 pieces, so completion is uncertain. Both checker rules made the same choice; the proposed rule is not promoted. Controlled corrupt/valid/silent and small completion fixtures provide known-answer checks. This is initial implementation evaluation, not a statistically established general accuracy advantage."
+    }
+  ],
+  "goal_complete": true,
+  "future_accuracy_research": "Larger independent repeated field datasets and completion-oriented evaluation are follow-up research before adopting new ranking weights. Full public completion and a general advantage over listed seeds remain unproven.",
+  "general_accuracy_advantage_proven": false,
+  "default_ranking_changed": false,
+  "completion_audit": "All seven requested implementation and initial-evaluation steps have authoritative implementation, test or measurement evidence. The prior missing informative public samples and live one/five UI baseline have now been obtained. The benchmark gate permits retaining the existing default when the experimental rule has no demonstrated advantage; no stronger performance or completion claim is made."
+}

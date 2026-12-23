@@ -1,0 +1,537 @@
+[
+  {
+    "started_at": "2026-12-02T04:07:45.965188+00:00",
+    "case": "public-film-720p-don-pair.json",
+    "round": 1,
+    "order": [
+      "highest_listed",
+      "compare_only",
+      "checker"
+    ],
+    "highest_listed": {
+      "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+      "decision_seconds": 0.0,
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "trials": [],
+      "comparison_metrics": null,
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "outcome": "window elapsed"
+    },
+    "compare_only": {
+      "observations": [
+        {
+          "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "report": {
+            "dht_responses": 11,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 838,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Nishant.BBB.NhaNc3.mkv",
+                "length": 219538056
+              }
+            ],
+            "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+            "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 19,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 838,
+            "routing_nodes": 11,
+            "sample": {
+              "Checked": 8,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 219538056,
+            "traversal_complete": false
+          }
+        },
+        {
+          "fileName": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+          "report": {
+            "dht_responses": 14,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 740,
+            "endpoints": 16,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Big Buck Bunny 2008 720p BluRay x264-DON.mkv",
+                "length": 387492860
+              }
+            ],
+            "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+            "metadata_name": "Big Buck Bunny 2008 720p BluRay x264-DON",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 19,
+            "peer_limit_reached": false,
+            "piece_length": 524288,
+            "pieces": 740,
+            "routing_nodes": 11,
+            "sample": {
+              "Checked": 8,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 387492860,
+            "traversal_complete": true
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 6965,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 8482,
+            "checked": 8,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 6965,
+            "checked": 8,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          }
+        ],
+        "ranking_ms": 8484
+      },
+      "decision_seconds": 8.484,
+      "trials": [],
+      "check_payload_requested": 0,
+      "check_payload_received": 0
+    },
+    "checker": {
+      "observations": [
+        {
+          "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "report": {
+            "dht_responses": 11,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 838,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Nishant.BBB.NhaNc3.mkv",
+                "length": 219538056
+              }
+            ],
+            "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+            "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 18,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 838,
+            "routing_nodes": 13,
+            "sample": {
+              "Checked": 8,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 219538056,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Status": "inconclusive",
+            "Detail": "No sampled peer advertised an eligible piece",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        },
+        {
+          "fileName": "Big Buck Bunny 2008 720p BluRay x264-DON(No Rars)",
+          "report": {
+            "dht_responses": 16,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 740,
+            "endpoints": 17,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Big Buck Bunny 2008 720p BluRay x264-DON.mkv",
+                "length": 387492860
+              }
+            ],
+            "hash": "944a0251967aa4cfa96ca63617f874df03176a0e",
+            "metadata_name": "Big Buck Bunny 2008 720p BluRay x264-DON",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 26,
+            "peer_limit_reached": false,
+            "piece_length": 524288,
+            "pieces": 740,
+            "routing_nodes": 13,
+            "sample": {
+              "Checked": 8,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 387492860,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Status": "inconclusive",
+            "Detail": "No sampled peer advertised an eligible piece",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 7932,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 7932,
+            "checked": 8,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 8994,
+            "checked": 8,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          }
+        ],
+        "ranking_ms": 8996
+      },
+      "decision_seconds": 9.022,
+      "trials": [
+        {
+          "Status": "inconclusive",
+          "Detail": "No sampled peer advertised an eligible piece",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        },
+        {
+          "Status": "inconclusive",
+          "Detail": "No sampled peer advertised an eligible piece",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        }
+      ],
+      "check_payload_requested": 0,
+      "check_payload_received": 0
+    },
+    "decision_window_seconds": 40,
+    "first_piece_outcome": "inconclusive",
+    "pairwise_first_piece_outcomes": {
+      "highest_listed vs compare_only": "inconclusive",
+      "highest_listed vs checker": "inconclusive",
+      "compare_only vs checker": "inconclusive"
+    },
+    "full_completion_measured": false
+  },
+  {
+    "started_at": "2026-12-02T04:08:52.127984+00:00",
+    "case": "public-debian-pair.json",
+    "round": 1,
+    "order": [
+      "compare_only",
+      "checker",
+      "highest_listed"
+    ],
+    "compare_only": {
+      "observations": [
+        {
+          "fileName": "debian-13.8.0-amd64-netinst.iso",
+          "report": {
+            "dht_responses": 8,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 3032,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-netinst.iso",
+                "length": 794820608
+              }
+            ],
+            "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+            "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 13,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 3032,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 1,
+              "Covered": 3032,
+              "Singles": 3032
+            },
+            "size": 794820608,
+            "traversal_complete": false
+          }
+        },
+        {
+          "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+          "report": {
+            "dht_responses": 10,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 15124,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-DVD-1.iso",
+                "length": 3964551168
+              }
+            ],
+            "hash": "b5641b50d87b711136979587924e52778339e700",
+            "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 20,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 15124,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 1,
+              "Covered": 15124,
+              "Singles": 15124
+            },
+            "size": 3964551168,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 9079,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 9538,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 9079,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ],
+        "ranking_ms": 9539
+      },
+      "decision_seconds": 9.539,
+      "trials": [],
+      "check_payload_requested": 0,
+      "check_payload_received": 0
+    },
+    "checker": {
+      "observations": [
+        {
+          "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+          "report": {
+            "dht_responses": 11,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 15124,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-DVD-1.iso",
+                "length": 3964551168
+              }
+            ],
+            "hash": "b5641b50d87b711136979587924e52778339e700",
+            "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 17,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 15124,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 8,
+              "Active": 7,
+              "Maps": 6,
+              "Complete": 6,
+              "Covered": 15124,
+              "Singles": 0
+            },
+            "size": 3964551168,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Source": "peer",
+            "Status": "piece verified",
+            "Detail": "",
+            "Requested": 262144,
+            "Received": 262144,
+            "Milliseconds": 2242
+          }
+        },
+        {
+          "fileName": "debian-13.8.0-amd64-netinst.iso",
+          "report": {
+            "dht_responses": 8,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 3032,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "debian-13.8.0-amd64-netinst.iso",
+                "length": 794820608
+              }
+            ],
+            "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+            "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 12,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 3032,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 1,
+              "Covered": 3032,
+              "Singles": 3032
+            },
+            "size": 794820608,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "comparison_choice": "b5641b50d87b711136979587924e52778339e700",
+      "verification_changed_choice": false,
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "decision_seconds": 10.442,
+      "check_payload_requested": 262144,
+      "check_payload_received": 262144,
+      "trials": [
+        {
+          "Source": "peer",
+          "Status": "piece verified",
+          "Detail": "",
+          "Requested": 262144,
+          "Received": 262144,
+          "Milliseconds": 2242
+        }
+      ],
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 5401,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 8191,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 5401,
+            "checked": 8,
+            "responding": 7,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ],
+        "ranking_ms": 8194
+      },
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "outcome": "window elapsed"
+    },
+    "highest_listed": {
+      "hash": "b5641b50d87b711136979587924e52778339e700",
+      "decision_seconds": 0.0,
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "trials": [],
+      "comparison_metrics": null,
+      "reference_rate_bytes_per_second": 32768,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "outcome": "window elapsed"
+    },
+    "decision_window_seconds": 40,
+    "first_piece_outcome": "inconclusive",
+    "pairwise_first_piece_outcomes": {
+      "highest_listed vs compare_only": "inconclusive",
+      "highest_listed vs checker": "neither started within the decision window",
+      "compare_only vs checker": "inconclusive"
+    },
+    "full_completion_measured": false
+  }
+]

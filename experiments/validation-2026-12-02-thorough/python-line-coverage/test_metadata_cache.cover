@@ -1,0 +1,27 @@
+    1: import hashlib
+    1: from pathlib import Path
+    1: import tempfile
+    1: import unittest
+    1: from unittest.mock import patch
+       
+    1: import companion
+       
+       
+    3: @unittest.skipUnless(companion.EXE.exists(), "build the Go helper for metadata integration tests")
+    2: class MetadataCacheTests(unittest.TestCase):
+    1:     def test_reuses_only_matching_valid_metadata_without_network(self):
+    1:         digest=hashlib.sha1(b"data").digest()
+    1:         info=b"d6:lengthi4e4:name4:test12:piece lengthi4e6:pieces20:"+digest+b"e"
+    1:         key=hashlib.sha1(info).hexdigest()
+    1:         source="magnet:?xt=urn:btih:"+key
+    2:         with tempfile.TemporaryDirectory() as folder, patch.object(companion,"METADATA_CACHE",Path(folder)):
+    1:             cached=Path(folder)/(key+".torrent")
+    1:             cached.write_bytes(b"d4:info"+info+b"e")
+    1:             args,actual=companion.prepare_candidate({"fileUrl":source},folder,0)
+    1:             self.assertEqual(actual,key)
+    1:             self.assertEqual(args,["-magnet",source,"-torrent",str(Path(folder)/"0.torrent")])
+    1:             self.assertEqual(Path(args[-1]).read_bytes(),cached.read_bytes())
+    1:             cached.write_bytes(b"corrupt metadata")
+    1:             args,actual=companion.prepare_candidate({"fileUrl":source},folder,0)
+    1:             self.assertEqual(actual,key)
+    1:             self.assertEqual(args,["-magnet",source])

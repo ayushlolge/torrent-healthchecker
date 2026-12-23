@@ -1,0 +1,69 @@
+{
+  "tests": 11,
+  "records": [
+    {
+      "test": "__main__.CLIAudit.test_100_generated_hex_and_base32_identities",
+      "seconds": 2.4417
+    },
+    {
+      "test": "__main__.CLIAudit.test_invalid_cli_inputs_and_discovery_bounds",
+      "seconds": 0.2119
+    },
+    {
+      "test": "__main__.CLIAudit.test_merge_source_validation_and_boundary_limits",
+      "seconds": 0.355
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_both_single_and_multifile_layouts",
+      "seconds": 0.0457
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_empty_file_path",
+      "seconds": 0.0629
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_negative_file_lengths",
+      "seconds": 0.0464
+    },
+    {
+      "test": "__main__.CLIAudit.test_private_and_corrupt_metadata_rejected_before_discovery",
+      "seconds": 0.1193
+    },
+    {
+      "test": "__main__.CLIAudit.test_worker_rejects_malformed_requests_and_survives",
+      "seconds": 0.0442
+    },
+    {
+      "test": "__main__.RealWidgetAudit.test_gui_routing_failure_returns_to_idle",
+      "seconds": 0.7598
+    },
+    {
+      "test": "__main__.RealWidgetAudit.test_real_widgets_selection_comparison_verification_and_repeat_guard",
+      "seconds": 1.201
+    },
+    {
+      "test": "__main__.RealWidgetAudit.test_unknown_provider_count_renders_as_unknown",
+      "seconds": 0.2677
+    }
+  ],
+  "failures": [
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_both_single_and_multifile_layouts",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py\", line 125, in test_metadata_rejects_both_single_and_multifile_layouts\n    self.assertNotEqual(result.returncode,0,'both length and files accepted')\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0 == 0 : both length and files accepted\n"
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_empty_file_path",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py\", line 133, in test_metadata_rejects_empty_file_path\n    self.assertNotEqual(result.returncode,0,'empty file path accepted')\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0 == 0 : empty file path accepted\n"
+    },
+    {
+      "test": "__main__.CLIAudit.test_metadata_rejects_negative_file_lengths",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py\", line 117, in test_metadata_rejects_negative_file_lengths\n    self.assertNotEqual(result.returncode,0,'negative-length file manifest accepted as valid')\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0 == 0 : negative-length file manifest accepted as valid\n"
+    }
+  ],
+  "errors": [
+    {
+      "test": "__main__.RealWidgetAudit.test_unknown_provider_count_renders_as_unknown",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\validation-2026-12-02-thorough\\audit_checks.py\", line 211, in test_unknown_provider_count_renders_as_unknown\n    self.window.render([dict(self.rows[0],nbSeeders=None)])\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\companion.py\", line 569, in render\n    row[\"nbSeeders\"] if row[\"nbSeeders\"]>=0 else \"Unknown\",row[\"siteUrl\"],row[\"fileUrl\"],transfer,availability))\n                        ^^^^^^^^^^^^^^^^^^^\nTypeError: '>=' not supported between instances of 'NoneType' and 'int'\n"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "observed_date": "2026-12-01",
+  "source": "https://apibay.org",
+  "searches": [
+    {
+      "query": "Big Buck Bunny",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "query": "Sintel",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "query": "Tears of Steel",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "query": "Cosmos Laundromat",
+      "error": "HTTP Error 403: Forbidden"
+    }
+  ]
+}

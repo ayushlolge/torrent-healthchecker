@@ -1,0 +1,244 @@
+    1: import unittest
+    1: import json
+    1: import os
+    1: from pathlib import Path
+    1: from unittest.mock import Mock, patch
+       
+    1: from benchmark import measure, proposed_rank, time_workflow, workflow_outcome, workflow_summary
+    1: from companion import rank
+    1: from field_reference import decision_outcome, observe, reference_budget_issue
+       
+       
+    1: def fixture(name,complete,singles):
+   66:     return {"fileName":name,"fileUrl":"magnet:"+name,"nbSeeders":100 if name=="seed" else 5,
+   66:             "process":Mock(),"report":{"hash":name,"pieces":4,
+   33:                 "sample":{"Maps":4,"Active":4,"Complete":complete,"Covered":4,"Singles":singles}}}
+       
+       
+    2: class ProposedRankingTests(unittest.TestCase):
+    1:     def test_tied_and_missing_counts_do_not_prevent_checker_workflows(self):
+    3:         for counts in ((5,5), (None,5)):
+    8:             for policy in ("highest_listed", "compare_only", "checker"):
+   12:                 with self.subTest(counts=counts, policy=policy):
+    6:                     rows = [fixture("seed",1,0), fixture("other",0,0)]
+   18:                     for row, count, key in zip(rows, counts, ("a"*40, "b"*40)):
+   12:                         row.update(nbSeeders=count, expected_info_hash=key)
+   12:                         row["report"]["hash"] = key
+    6:                     reference = {"a"*40:{"first_piece_seconds":1,"decision_to_first_piece_seconds":2}}
+    6:                     worker = Mock()
+   12:                     with patch("benchmark.CheckerWorker",return_value=worker), patch("benchmark.compare_candidates",return_value=(rows,{"ranking_ms":1})) as compare, patch("benchmark.verify_best"), patch("field_reference.observe",return_value=reference) as observe:
+    6:                         result = time_workflow(Mock(), {"candidates":rows}, policy, "test")
+    6:                     self.assertTrue(result["eligible"])
+    6:                     if policy == "highest_listed":
+    2:                         self.assertEqual(result["outcome"], "abstained")
+    2:                         compare.assert_not_called()
+    2:                         observe.assert_not_called()
+                           else:
+    4:                         self.assertEqual(result["hash"], "a"*40)
+    4:                         self.assertTrue(result["reference_submitted"])
+    4:                         worker.close.assert_called_once()
+       
+    1:     def test_verification_effect_uses_same_sample_and_real_verifier_entry_point(self):
+    1:         evidence_path = os.environ.get("HEALTHCHECK_TRIAL_EVIDENCE")
+    1:         trials = json.loads(Path(evidence_path).read_text()) if evidence_path else {
+>>>>>>             "valid":{"Status":"piece verified","Requested":4,"Received":4,"Milliseconds":1},
+>>>>>>             "corrupt":{"Status":"inconclusive","Detail":"piece hash mismatch","Requested":4,"Received":4,"Milliseconds":1},
+>>>>>>             "silent":{"Status":"inconclusive","Requested":0,"Received":0,"Milliseconds":1}}
+    1:         scenarios = [
+                   (False,"valid","corrupt","confirmed choice","a"*40),
+                   (False,"corrupt","valid","changed choice","b"*40),
+                   (True,"corrupt","valid","abstention resolved","b"*40),
+                   (True,"corrupt","silent","still undecided",None),
+                   (False,"silent","corrupt","unchanged without verification evidence","a"*40)]
+    6:         for tied, first, second, effect, expected in scenarios:
+   10:             with self.subTest(effect=effect):
+    5:                 rows = [fixture("seed",1,0), fixture("other",1 if tied else 0,0)]
+   15:                 for row, key, mode in zip(rows, ("a"*40, "b"*40), (first,second)):
+   10:                     row["expected_info_hash"] = row["report"]["hash"] = key
+   10:                     row["process"].communicate.return_value = (json.dumps(trials[mode]), None)
+                       # verify_best remains real. Only discovery/session transport and
+                       # the independent reference client are replaced in this layer.
+    5:                 worker = Mock()
+   15:                 reference = {key:{"first_piece_seconds":1,"decision_to_first_piece_seconds":2} for key in ("a"*40,"b"*40)}
+   10:                 with patch("benchmark.CheckerWorker",return_value=worker), patch("benchmark.compare_candidates",return_value=(rows,{"ranking_ms":1})) as compare, patch("field_reference.observe",return_value=reference) as observe:
+    5:                     result = time_workflow(Mock(), {"candidates":rows}, "checker", "test")
+    5:                 compare.assert_called_once()
+    5:                 worker.close.assert_called_once()
+    5:                 self.assertEqual(result["verification_effect"], effect)
+    5:                 self.assertEqual(result.get("hash"), expected)
+    5:                 self.assertEqual(result["comparison_choice"], None if tied else "a"*40)
+   19:                 requested = sum(trial["Requested"] for trial in result["trials"])
+    5:                 self.assertEqual(result["check_payload_requested"], requested)
+    5:                 self.assertLessEqual(requested, 8 << 20)
+   19:                 self.assertEqual(result["check_payload_received"],sum(trial["Received"] for trial in result["trials"]))
+    5:                 if expected is None:
+    1:                     observe.assert_not_called()
+    1:                     self.assertFalse(result["reference_submitted"])
+                       else:
+    4:                     self.assertEqual(observe.call_args.args[2], [expected])
+    5:                 if first == "valid":
+    1:                     rows[1]["process"].communicate.assert_not_called()
+                       else:
+    4:                     rows[1]["process"].communicate.assert_called_once_with("verify\n", timeout=33)
+       
+    1:     def test_summary_keeps_abstention_submission_failure_and_late_arrival_distinct(self):
+    2:         base = {"eligible":True,"decision_window_seconds":40,"decision_seconds":2,
+    1:                 "check_payload_requested":4,"check_payload_received":4}
+    2:         arms = [dict(base,outcome="started",hash="a",reference_submitted=True,decision_to_first_piece_seconds=10),
+    1:                 dict(base,outcome="started",hash="b",reference_submitted=True,decision_to_first_piece_seconds=41),
+    1:                 dict(base,outcome="abstained",reason="No clear winner",reference_submitted=False),
+    1:                 dict(base,outcome="inconclusive",hash="c",reference_submitted=False,reason="add failed"),
+    1:                 dict(base,outcome="inconclusive",hash="d",reference_submitted=True,reason="stage failed"),
+    1:                 {"eligible":False,"outcome":"unscorable","reason":"same torrent"}]
+    7:         result = workflow_summary([{"checker":arm} for arm in arms])["checker"]
+    1:         self.assertEqual(result["eligible_searches"],5)
+    1:         self.assertEqual(result["recommendations"],4)
+    1:         self.assertEqual(result["submissions"],3)
+    1:         self.assertEqual(result["native_starts_per_eligible_search"],1/5)
+    1:         self.assertEqual(result["native_starts_per_submission"],1/3)
+    1:         self.assertEqual(result["late_native_starts"],1)
+    1:         self.assertEqual(result["abstentions_by_reason"],{"No clear winner":1})
+    1:         self.assertEqual(result["check_payload_requested"],20)
+    1:         self.assertEqual(len(result["decision_seconds"]),5)
+    1:         self.assertIsNone(workflow_summary([])["checker"]["native_starts_per_submission"])
+       
+    1:     def test_submission_state_survives_reference_staging_failure(self):
+    2:         rows = [dict(fixture("seed",1,0),expected_info_hash="a"*40),
+    1:                 dict(fixture("other",0,0),expected_info_hash="b"*40)]
+    1:         def failed_observe(*args, **kwargs):
+    1:             kwargs["submission"]["reference_submitted"] = True
+    1:             raise RuntimeError("stage failed")
+    2:         with patch("field_reference.observe",side_effect=failed_observe):
+    1:             result = time_workflow(Mock(), {"candidates":rows}, "highest_listed", "test")
+    1:         self.assertEqual(result["outcome"],"inconclusive")
+    1:         self.assertTrue(result["reference_submitted"])
+       
+    1:     def test_reference_budget_accounts_for_short_final_piece(self):
+    1:         report={"hash":"large","piece_length":8388608,"pieces":959,"size":8043306494}
+    1:         issue=reference_budget_issue([report])
+    1:         self.assertEqual(issue["candidates"][0]["smallest_piece_bytes"],7020030)
+    1:         small_last={"hash":"short","piece_length":8388608,"pieces":2,"size":8388618}
+    1:         self.assertIsNone(reference_budget_issue([small_last]))
+       
+    1:     def test_completion_can_disagree_with_startup(self):
+    2:         reference={"first":{"first_piece_seconds":1,"completed_seconds":None},
+    1:                    "second":{"first_piece_seconds":2,"completed_seconds":8}}
+    1:         self.assertEqual(decision_outcome("first","second",reference,False),"both selected results started")
+    1:         self.assertEqual(decision_outcome("first","second",reference,False,"completed_seconds"),"listed choice alone completed")
+       
+    1:     def test_redundancy_is_experimental_and_uses_independent_outcomes(self):
+    1:         seed,collective=fixture("seed",1,1),fixture("collective",0,0)
+    1:         self.assertIs(max([seed,collective],key=rank),seed)
+    1:         self.assertIs(max([seed,collective],key=proposed_rank),collective)
+    2:         reference={"seed":{"first_piece_seconds":None,"completed_seconds":None},
+    1:                    "collective":{"first_piece_seconds":2,"completed_seconds":8}}
+    1:         def verify(rows,guard):
+    2:             rows[0]["trial"]={"Status":"piece verified","Milliseconds":1,"Requested":4,"Received":4}
+    2:         with patch("benchmark.compare_candidates",return_value=([collective,seed],{"ranking_ms":1})) as compare, \
+    2:                 patch("benchmark.verify_best",side_effect=verify) as trials, \
+    2:                 patch("field_reference.observe",return_value=reference) as observe:
+    1:             result=measure(Mock(),[seed,collective],"temporary-reference",complete=True)
+    1:         self.assertEqual(trials.call_count,2)
+    1:         self.assertIsNotNone(compare.call_args.kwargs["worker"])
+    1:         self.assertEqual(observe.call_args.args[2],["seed","collective"])
+    1:         self.assertEqual(result["checker"]["hash"],"seed")
+    1:         self.assertEqual(result["proposed"]["hash"],"collective")
+    1:         self.assertEqual(result["proposed_outcome"],"checker choice alone completed")
+    1:         self.assertEqual(result["outcome"],"neither selected result completed")
+    1:         self.assertEqual(result["first_piece_outcome"],"neither selected result started")
+    1:         self.assertEqual(result["proposed"]["observed_check_payload_bytes"],4)
+    1:         self.assertIsNone(result["highest_listed"]["estimated_ms_to_first_verified_piece"])
+       
+    1:     def test_listed_clock_starts_before_submission_and_skips_checker(self):
+    2:         rows = [dict(fixture("seed",1,1),expected_info_hash="a"*40),
+    1:                 dict(fixture("other",0,2),expected_info_hash="b"*40)]
+    1:         reference = {"a"*40: {"first_piece_seconds":1.25,"decision_to_first_piece_seconds":1.75}}
+    2:         with patch("benchmark.compare_candidates") as compare, patch("field_reference.observe",return_value=reference) as observe:
+    1:             result = time_workflow(Mock(),{"candidates":rows},"highest_listed","test")
+    1:         compare.assert_not_called()
+    1:         self.assertEqual(observe.call_args.args[1],rows[:1])
+    1:         self.assertGreater(observe.call_args.kwargs["decision_started"],0)
+    1:         self.assertEqual(result["check_payload_requested"],0)
+    1:         self.assertEqual(result["decision_to_first_piece_seconds"],1.75)
+       
+    1:     def test_late_native_piece_is_retained_but_misses_equal_deadline(self):
+    2:         run = {"checker":{"outcome":"started","decision_to_first_piece_seconds":50.569},
+    1:                "highest_listed":{"outcome":"window elapsed","decision_to_first_piece_seconds":None}}
+    1:         self.assertEqual(workflow_outcome(run,40),"neither started within the decision window")
+    1:         run["checker"]["decision_to_first_piece_seconds"]=30
+    1:         self.assertEqual(workflow_outcome(run,40),"checker alone started within the decision window")
+       
+    1:     def test_missing_listed_estimate_stays_unscorable(self):
+    1:         row=fixture("seed",1,1)
+    1:         row["nbSeeders"]=-1
+    1:         client=Mock()
+    1:         self.assertEqual(measure(client,[row,row])["outcome"],"unscorable")
+    1:         client.check_network.assert_not_called()
+       
+    1:     def test_compare_only_uses_completion_leader_without_trial_payload(self):
+    3:         for tied in (False, True):
+    4:             with self.subTest(tied=tied):
+    2:                 seed = dict(fixture("seed",1,0),expected_info_hash="a"*40)
+    2:                 other = dict(fixture("other",1 if tied else 0,0),expected_info_hash="b"*40)
+    6:                 for row in (seed,other):
+    4:                     row["report"]["hash"] = row["expected_info_hash"]
+    4:                 reference = {"a"*40:{"first_piece_seconds":1,"completed_seconds":2,
+    2:                     "decision_to_first_piece_seconds":3,"decision_to_completion_seconds":4}}
+    2:                 worker=Mock()
+    4:                 with patch("benchmark.CheckerWorker",return_value=worker), patch("benchmark.compare_candidates",return_value=([other,seed],{"ranking_ms":1})), patch("benchmark.verify_best") as verify, patch("field_reference.observe",return_value=reference) as observe:
+    2:                     result=time_workflow(Mock(),{"candidates":[seed,other],"small_completion_fixture":True},"compare_only","test")
+    2:                 verify.assert_not_called()
+    2:                 worker.close.assert_called_once()
+    2:                 self.assertEqual(result["check_payload_requested"],0)
+    2:                 self.assertEqual(result["check_payload_received"],0)
+    2:                 self.assertEqual(result["trials"],[])
+    2:                 if tied:
+    1:                     observe.assert_not_called()
+    1:                     self.assertEqual(result["outcome"],"abstained")
+                       else:
+    1:                     self.assertEqual(observe.call_args.args[1],[seed])
+    1:                     self.assertTrue(observe.call_args.kwargs["complete"])
+    1:                     self.assertGreater(observe.call_args.kwargs["decision_started"],0)
+    1:                     self.assertEqual(result["decision_to_first_piece_seconds"],3)
+    1:                     self.assertEqual(result["decision_to_completion_seconds"],4)
+       
+    1:     def test_three_workflows_keep_failures_late_arrivals_and_completion_separate(self):
+    2:         run = {"highest_listed":{"outcome":"started","decision_to_first_piece_seconds":12},
+    1:                "compare_only":{"outcome":"started","decision_to_first_piece_seconds":8},
+    1:                "checker":{"outcome":"started","decision_to_first_piece_seconds":50}}
+    1:         self.assertEqual(workflow_outcome(run,40),"compare_only faster")
+    1:         self.assertEqual(workflow_outcome(run,40,"decision_to_completion_seconds"),"none completed within the decision window")
+    1:         run["checker"]["decision_to_completion_seconds"]=30
+    1:         self.assertEqual(workflow_outcome(run,40,"decision_to_completion_seconds"),"checker alone completed within the decision window")
+    1:         run["compare_only"]["outcome"]="abstained"
+    1:         self.assertEqual(workflow_outcome(run,40),"inconclusive")
+    1:         self.assertEqual(workflow_outcome(run,40,policies=("highest_listed","checker")),"highest_listed alone started within the decision window")
+       
+    1:     def test_reference_clock_includes_staging_and_retains_late_native_piece(self):
+    3:         for complete in (False,True):
+    4:             with self.subTest(complete=complete):
+    2:                 now=[0]
+    2:                 info_calls=0
+    2:                 def call(route,**values):
+                           nonlocal info_calls
+   14:                     if route=="torrents/info":
+    4:                         info_calls+=1
+    4:                         if info_calls==1:
+    2:                             return b"[]"
+    2:                         now[0]=3
+    2:                         return b'[{"hash":"fixture","state":"stoppedDL","completed":0,"dl_limit":32768,"total_size":4}]'
+   10:                     if route=="torrents/pieceStates":
+    2:                         now[0]=41
+    2:                         return b"[2,2]" if complete else b"[2,0]"
+    8:                     return b"Ok."
+    2:                 client=Mock()
+    2:                 client.call.side_effect=call
+    2:                 submission = {"reference_submitted":False}
+   10:                 with patch("field_reference.time.monotonic",side_effect=lambda:now[0]):
+    6:                     result=observe(client,[{"fileUrl":"magnet:fixture"}],["fixture"],"test",
+    4:                                    decision_started=0,complete=complete,submission=submission)["fixture"]
+    2:                 self.assertTrue(submission["reference_submitted"])
+    2:                 self.assertEqual(result["first_piece_seconds"],38)
+    2:                 self.assertEqual(result["decision_to_first_piece_seconds"],41)
+    2:                 self.assertEqual(result["decision_to_completion_seconds"],41 if complete else None)
+    2:                 client.call.assert_any_call("torrents/stop",hashes="fixture")

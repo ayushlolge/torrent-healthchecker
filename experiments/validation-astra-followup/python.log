@@ -1,0 +1,21 @@
+............................F..............
+======================================================================
+FAIL: test_unknown_numbers_remain_selectable_in_real_table (test_companion.ProviderWidgetTests.test_unknown_numbers_remain_selectable_in_real_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\hp\OneDrive\Documents\ChatGPT\torrent healthchecker\test_companion.py", line 170, in test_unknown_numbers_remain_selectable_in_real_table
+    self.assertEqual(window.table.selection(), ("0",))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: () != ('0',)
+
+Second tuple contains 1 additional elements.
+First extra element 0:
+'0'
+
+- ()
++ ('0',)
+
+----------------------------------------------------------------------
+Ran 43 tests in 2.845s
+
+FAILED (failures=1)

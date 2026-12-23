@@ -1,0 +1,45 @@
+{
+  "captured_at": "2026-12-02T16:13:55.393751+00:00",
+  "query": "Sintel 720p",
+  "candidates": [
+    {
+      "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+      "fileUrl": "magnet:?xt=urn:btih:150922BCE30A1091E347741EBBF96072593A69B4&dn=Sintel.2010.720p.WEB.H264-CLASSiCALHD&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+      "fileSize": 380905448,
+      "nbSeeders": 5,
+      "nbLeechers": 9,
+      "siteUrl": "https://thepiratebay.org",
+      "engineName": "piratebay",
+      "descrLink": "https://thepiratebay.org/description.php?id=79925846",
+      "provider_observed_at": "2026-12-02T16:13:54.954560+00:00",
+      "provider_selected_at": "2026-12-02T16:13:55.041441+00:00"
+    },
+    {
+      "fileName": "Sintel (2010) BRRip 720p x264 -MitZep",
+      "fileUrl": "magnet:?xt=urn:btih:AFB2C3F4EE0901947219E69997E95CD7280CA2D7&dn=Sintel+%282010%29+BRRip+720p+x264+-MitZep&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+      "fileSize": 122284044,
+      "nbSeeders": 0,
+      "nbLeechers": 1,
+      "siteUrl": "https://thepiratebay.org",
+      "engineName": "piratebay",
+      "descrLink": "https://thepiratebay.org/description.php?id=6228163",
+      "provider_observed_at": "2026-12-02T16:13:54.954560+00:00",
+      "provider_selected_at": "2026-12-02T16:13:55.103180+00:00"
+    }
+  ],
+  "observations": [
+    {
+      "report": {
+        "hash": "150922bce30a1091e347741ebbf96072593a69b4"
+      }
+    },
+    {
+      "report": {
+        "hash": "afb2c3f4ee0901947219e69997e95cd7280ca2d7"
+      }
+    }
+  ],
+  "acceptance_criteria": "Full conventional 2D sintel film in 720p; common video containers accepted; exclude trailers, 3D and soundtracks.",
+  "preliminary_check": "Identity only; no peer sample or payload trial",
+  "metadata_cache_present": true
+}

@@ -1,0 +1,166 @@
+{
+  "query": "Big Buck Bunny 720p",
+  "source_observed_date": "2026-11-30",
+  "source_snapshot": "public-film-screening-all.json",
+  "refresh_attempt_date": "2026-12-01",
+  "refresh_status": "Public catalog API returned HTTP 403 for all four queries; counts retain their original observation date",
+  "acceptance_criteria": "Full Big Buck Bunny film, conventional 2D 720p video, either MP4 or MKV acceptable; no executables or unsolicited promotional extras",
+  "metadata_review": "pending; titles alone do not prove equivalence",
+  "candidates": [
+    {
+      "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+      "fileUrl": "magnet:?xt=urn:btih:A9DF29DE659E590A8AD3CB084407BE38EC2CE4F2&dn=Big%20Buck%20Bunny%20%282008%29%20720p%20Bluray%20nHD%20x264-NhaNc3&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 219538056,
+      "nbSeeders": 1,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=5975688"
+    },
+    {
+      "fileName": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+      "fileUrl": "magnet:?xt=urn:btih:54DEC3E7B1169FAD5587D5A9E30FAFA92097EAB7&dn=Big%20Buck%20Bunny%20%282008%29%20BRRip%20720p%20x264%20-MitZep&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2710%2Fannounce&tr=udp%3A%2F%2F9.rarbg.me%3A2780%2Fannounce&tr=udp%3A%2F%2F9.rarbg.to%3A2730%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2Fp4p.arenabg.com%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+      "fileSize": 78356166,
+      "nbSeeders": 0,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org/",
+      "descrLink": "https://thepiratebay.org/description.php?id=6225770"
+    }
+  ],
+  "metadata_probe_history": [
+    {
+      "window_seconds": 8,
+      "source_links": "Original links",
+      "results": [
+        {
+          "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "status": "metadata unavailable within window"
+        },
+        {
+          "name": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+          "status": "metadata unavailable within window"
+        }
+      ],
+      "metadata_connection_limits": {
+        "max_connec": 24,
+        "max_connec_per_torrent": 8
+      },
+      "metadata_client_exit_code": 0
+    },
+    {
+      "window_seconds": 8,
+      "source_links": "Original links",
+      "results": [
+        {
+          "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+          "metadata_bytes": 17287,
+          "seconds": 5.379,
+          "status": "metadata verified"
+        },
+        {
+          "name": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+          "status": "metadata unavailable within window"
+        }
+      ],
+      "metadata_backed_peer_samples": [
+        {
+          "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "report": {
+            "dht_responses": 7,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 838,
+            "endpoints": 46,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Nishant.BBB.NhaNc3.mkv",
+                "length": 219538056
+              }
+            ],
+            "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+            "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 22,
+            "peer_limit_reached": false,
+            "piece_length": 262144,
+            "pieces": 838,
+            "routing_nodes": 7,
+            "sample": {
+              "Checked": 8,
+              "Active": 2,
+              "Maps": 2,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 219538056,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "metadata_connection_limits": {
+        "max_connec": 24,
+        "max_connec_per_torrent": 8
+      },
+      "metadata_client_exit_code": 0
+    }
+  ],
+  "metadata_probe": {
+    "window_seconds": 8,
+    "source_links": "Original links",
+    "results": [
+      {
+        "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+        "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+        "metadata_bytes": 17287,
+        "seconds": 5.379,
+        "status": "metadata verified"
+      },
+      {
+        "name": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+        "status": "metadata unavailable within window"
+      }
+    ],
+    "metadata_backed_peer_samples": [
+      {
+        "name": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+        "report": {
+          "dht_responses": 7,
+          "discovery_timed_out": true,
+          "eligible_trial_pieces": 838,
+          "endpoints": 46,
+          "file_count": 1,
+          "files": [
+            {
+              "path": "Nishant.BBB.NhaNc3.mkv",
+              "length": 219538056
+            }
+          ],
+          "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+          "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+          "metadata_source": "torrent file",
+          "nodes_contacted": 22,
+          "peer_limit_reached": false,
+          "piece_length": 262144,
+          "pieces": 838,
+          "routing_nodes": 7,
+          "sample": {
+            "Checked": 8,
+            "Active": 2,
+            "Maps": 2,
+            "Complete": 0,
+            "Covered": 0,
+            "Singles": 0
+          },
+          "size": 219538056,
+          "traversal_complete": false
+        }
+      }
+    ],
+    "metadata_connection_limits": {
+      "max_connec": 24,
+      "max_connec_per_torrent": 8
+    },
+    "metadata_client_exit_code": 0
+  }
+}

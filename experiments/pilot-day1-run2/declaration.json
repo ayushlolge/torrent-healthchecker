@@ -1,0 +1,11 @@
+{
+  "session_index": 1,
+  "queries": [
+    "Sintel 720p",
+    "Big Buck Bunny 720p"
+  ],
+  "acceptance_criteria": "Full conventional 2D Sintel film in 720p, or Big Buck Bunny in 720p if no distinct Sintel pair is available. Common video containers accepted. Exclude trailers, 3D and soundtracks. Accept first two distinct locally identified public v1 rows before peer sampling.",
+  "rate": 1048576,
+  "warmup_seconds": 10,
+  "decision_deadline_seconds": 40
+}

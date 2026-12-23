@@ -1,0 +1,48 @@
+{
+  "full_completion_fixture": true,
+  "transport": "TCP peer",
+  "payload_bytes_each": 65536,
+  "results": {
+    "543ba57511c20bdbaece183401811e5a0a71836f": {
+      "first_piece_seconds": 3.074,
+      "completed_seconds": 4.622,
+      "submission_seconds": 0.0,
+      "first_connected_seconds": 2.27,
+      "first_payload_seconds": 4.357,
+      "downloaded_bytes": 65527,
+      "telemetry_samples": 16,
+      "telemetry_error": null,
+      "observed_transports": [
+        "BT"
+      ],
+      "helper_source": null,
+      "helper_peer": null,
+      "helper_peer_match": "unknown",
+      "polling_interval_seconds": 0.25,
+      "native_start_seconds": 1.291,
+      "native_observation": "piece verified"
+    },
+    "27ef8f5d0caf75df63fe437c5953097f7d68f1d8": {
+      "first_piece_seconds": 3.063,
+      "completed_seconds": 4.614,
+      "submission_seconds": 0.002,
+      "first_connected_seconds": 2.252,
+      "first_payload_seconds": 4.347,
+      "downloaded_bytes": 65527,
+      "telemetry_samples": 16,
+      "telemetry_error": null,
+      "observed_transports": [
+        "BT"
+      ],
+      "helper_source": null,
+      "helper_peer": null,
+      "helper_peer_match": "unknown",
+      "polling_interval_seconds": 0.25,
+      "native_start_seconds": 1.291,
+      "native_observation": "piece verified"
+    }
+  },
+  "served_payload_bytes": 131072,
+  "discovery_enabled": false,
+  "interface": "127.0.0.1"
+}

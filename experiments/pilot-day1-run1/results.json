@@ -1,0 +1,359 @@
+[
+  {
+    "started_at": "2026-12-02T16:01:14.210919+00:00",
+    "case": "pilot-day1-run1/case.json",
+    "round": 1,
+    "candidate_order_reversed": false,
+    "order": [
+      "highest_listed",
+      "compare_only",
+      "checker"
+    ],
+    "catalog_observation": null,
+    "acceptance_criteria": "Full conventional 2D Big Buck Bunny film in 720p; common video containers accepted; exclude trailers and soundtracks.",
+    "highest_listed": {
+      "eligible": true,
+      "decision_window_seconds": 40,
+      "reference_submitted": true,
+      "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+      "decision_seconds": 0.0,
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "trials": [],
+      "comparison_metrics": null,
+      "reference_rate_bytes_per_second": 1048576,
+      "reference_window_seconds": 40,
+      "first_piece_seconds": null,
+      "completed_seconds": null,
+      "submission_seconds": 0.004,
+      "first_connected_seconds": 0.293,
+      "first_payload_seconds": null,
+      "downloaded_bytes": 0,
+      "telemetry_samples": 145,
+      "connection_samples": 290,
+      "telemetry_error": null,
+      "observed_transports": [
+        "BT",
+        "\u03bcTP"
+      ],
+      "helper_source": null,
+      "helper_peer": null,
+      "helper_peer_match": "unknown",
+      "polling_interval_seconds": 0.25,
+      "decision_to_first_piece_seconds": null,
+      "decision_to_completion_seconds": null,
+      "native_start_seconds": 0.028,
+      "last_piece_state_counts": {},
+      "native_observation": "connected with zero observed bytes",
+      "outcome": "window elapsed",
+      "profile_warmup_seconds": 10.0,
+      "client_version": "v5.2.0",
+      "network_settings": {
+        "proxy_type": "None",
+        "current_network_interface": "",
+        "current_interface_address": "",
+        "i2p_enabled": false,
+        "dht": true,
+        "pex": true,
+        "lsd": true,
+        "encryption": 0,
+        "bittorrent_protocol": 0,
+        "listen_port": 46037,
+        "max_connec": 500,
+        "max_connec_per_torrent": 100,
+        "dl_limit": 0,
+        "up_limit": 0
+      },
+      "started_at": "2026-12-02T16:01:15.043547+00:00",
+      "finished_at": "2026-12-02T16:02:05.338323+00:00",
+      "verification_budget": {
+        "piece_bytes_per_candidate": 4194304,
+        "seconds_per_candidate": 30,
+        "candidates": 2,
+        "total_piece_bytes": 8388608
+      }
+    },
+    "compare_only": {
+      "eligible": true,
+      "decision_window_seconds": 40,
+      "reference_submitted": false,
+      "observations": [
+        {
+          "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "report": {
+            "dht_responses": 11,
+            "discovery_timed_out": false,
+            "eligible_trial_pieces": 838,
+            "endpoints": 64,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Nishant.BBB.NhaNc3.mkv",
+                "length": 219538056
+              }
+            ],
+            "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+            "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 20,
+            "peer_limit_reached": true,
+            "piece_length": 262144,
+            "pieces": 838,
+            "routing_nodes": 12,
+            "sample": {
+              "Checked": 8,
+              "Active": 3,
+              "Maps": 3,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 219538056,
+            "traversal_complete": false
+          }
+        },
+        {
+          "fileName": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+          "report": {
+            "dht_responses": 6,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": null,
+            "endpoints": 0,
+            "file_count": 0,
+            "files": null,
+            "hash": "54dec3e7b1169fad5587d5a9e30fafa92097eab7",
+            "metadata_name": "",
+            "metadata_source": "unknown",
+            "nodes_contacted": 20,
+            "peer_limit_reached": false,
+            "piece_length": 0,
+            "pieces": 0,
+            "routing_nodes": 12,
+            "sample": {
+              "Checked": 0,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 0,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "comparison_leaders": [],
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 8122,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 8122,
+            "checked": 0,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 10419,
+            "checked": 8,
+            "responding": 3,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ],
+        "ranking_ms": 10421
+      },
+      "decision_seconds": 10.421,
+      "trials": [],
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "profile_warmup_seconds": 10.0,
+      "client_version": "v5.2.0",
+      "network_settings": {
+        "proxy_type": "None",
+        "current_network_interface": "",
+        "current_interface_address": "",
+        "i2p_enabled": false,
+        "dht": true,
+        "pex": true,
+        "lsd": true,
+        "encryption": 0,
+        "bittorrent_protocol": 0,
+        "listen_port": 41508,
+        "max_connec": 500,
+        "max_connec_per_torrent": 100,
+        "dl_limit": 0,
+        "up_limit": 0
+      },
+      "started_at": "2026-12-02T16:02:09.095147+00:00",
+      "finished_at": "2026-12-02T16:02:29.550831+00:00",
+      "verification_budget": {
+        "piece_bytes_per_candidate": 4194304,
+        "seconds_per_candidate": 30,
+        "candidates": 2,
+        "total_piece_bytes": 8388608
+      }
+    },
+    "checker": {
+      "eligible": true,
+      "decision_window_seconds": 40,
+      "reference_submitted": false,
+      "observations": [
+        {
+          "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+          "report": {
+            "dht_responses": 13,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": 838,
+            "endpoints": 35,
+            "file_count": 1,
+            "files": [
+              {
+                "path": "Nishant.BBB.NhaNc3.mkv",
+                "length": 219538056
+              }
+            ],
+            "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2",
+            "metadata_name": "Nishant.BBB.NhaNc3.mkv",
+            "metadata_source": "torrent file",
+            "nodes_contacted": 29,
+            "peer_limit_reached": false,
+            "piece_length": 262144,
+            "pieces": 838,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 8,
+              "Active": 1,
+              "Maps": 1,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 219538056,
+            "traversal_complete": false
+          },
+          "trial": {
+            "Status": "inconclusive",
+            "Detail": "No sampled peer advertised an eligible piece",
+            "Requested": 0,
+            "Received": 0,
+            "Milliseconds": 0
+          }
+        },
+        {
+          "fileName": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+          "report": {
+            "dht_responses": 8,
+            "discovery_timed_out": true,
+            "eligible_trial_pieces": null,
+            "endpoints": 3,
+            "file_count": 0,
+            "files": null,
+            "hash": "54dec3e7b1169fad5587d5a9e30fafa92097eab7",
+            "metadata_name": "",
+            "metadata_source": "unknown",
+            "nodes_contacted": 24,
+            "peer_limit_reached": false,
+            "piece_length": 0,
+            "pieces": 0,
+            "routing_nodes": 17,
+            "sample": {
+              "Checked": 3,
+              "Active": 0,
+              "Maps": 0,
+              "Complete": 0,
+              "Covered": 0,
+              "Singles": 0
+            },
+            "size": 0,
+            "traversal_complete": false
+          }
+        }
+      ],
+      "comparison_choice": null,
+      "comparison_leaders": [],
+      "verification_effect": "still undecided",
+      "outcome": "abstained",
+      "reason": "No clear winner",
+      "comparison_metrics": {
+        "workers": 3,
+        "selected": 2,
+        "first_result_ms": 9215,
+        "unique": 2,
+        "candidates": [
+          {
+            "selected_index": 0,
+            "finished_ms": 14941,
+            "checked": 3,
+            "responding": 0,
+            "coverage_unknown": true,
+            "error": null
+          },
+          {
+            "selected_index": 1,
+            "finished_ms": 9215,
+            "checked": 8,
+            "responding": 1,
+            "coverage_unknown": false,
+            "error": null
+          }
+        ],
+        "ranking_ms": 14943
+      },
+      "decision_seconds": 14.957,
+      "trials": [
+        {
+          "Status": "inconclusive",
+          "Detail": "No sampled peer advertised an eligible piece",
+          "Requested": 0,
+          "Received": 0,
+          "Milliseconds": 0
+        }
+      ],
+      "check_payload_requested": 0,
+      "check_payload_received": 0,
+      "profile_warmup_seconds": 10.0,
+      "client_version": "v5.2.0",
+      "network_settings": {
+        "proxy_type": "None",
+        "current_network_interface": "",
+        "current_interface_address": "",
+        "i2p_enabled": false,
+        "dht": true,
+        "pex": true,
+        "lsd": true,
+        "encryption": 0,
+        "bittorrent_protocol": 0,
+        "listen_port": 41685,
+        "max_connec": 500,
+        "max_connec_per_torrent": 100,
+        "dl_limit": 0,
+        "up_limit": 0
+      },
+      "started_at": "2026-12-02T16:02:31.087515+00:00",
+      "finished_at": "2026-12-02T16:02:56.065265+00:00",
+      "verification_budget": {
+        "piece_bytes_per_candidate": 4194304,
+        "seconds_per_candidate": 30,
+        "candidates": 2,
+        "total_piece_bytes": 8388608
+      }
+    },
+    "decision_window_seconds": 40,
+    "first_piece_outcome": "inconclusive",
+    "pairwise_first_piece_outcomes": {
+      "highest_listed vs compare_only": "inconclusive",
+      "highest_listed vs checker": "inconclusive",
+      "compare_only vs checker": "inconclusive"
+    },
+    "full_completion_measured": false
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "session_index": 2,
+  "queries": [
+    "Sintel 720p",
+    "Big Buck Bunny 720p"
+  ],
+  "acceptance": "Full 2D film in 720p, common video containers, exclude trailers, 3D and soundtracks. First two distinct public v1 identities before peer sampling.",
+  "followups": "After all three decisions are saved, independently observe each candidate in a fresh profile. 40 seconds from native start.",
+  "rate": 1048576,
+  "warmup_seconds": 10
+}

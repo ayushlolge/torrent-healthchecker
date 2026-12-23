@@ -1,0 +1,11 @@
+Installed client v5.2.0
+Debian provider present: True
+Sample {'dht_responses': 7, 'discovery_timed_out': False, 'eligible_trial_pieces': 3032, 'endpoints': 64, 'file_count': 1, 'files': [{'path': 'debian-13.8.0-amd64-netinst.iso', 'length': 794820608}], 'hash': 'e75a1a6b922815d64cfa9b8904208d3a85143495', 'metadata_name': 'debian-13.8.0-amd64-netinst.iso', 'metadata_source': 'torrent file', 'nodes_contacted': 16, 'peer_limit_reached': True, 'piece_length': 262144, 'pieces': 3032, 'sample': {'Checked': 8, 'Active': 3, 'Maps': 3, 'Complete': 3, 'Covered': 3032, 'Singles': 0}, 'size': 794820608, 'traversal_complete': False}
+Trial {'Source': 'peer', 'Status': 'piece verified', 'Detail': '', 'Requested': 262144, 'Received': 262144, 'Milliseconds': 4440}
+Add stopped b'{"added_torrent_ids":["e75a1a6b922815d64cfa9b8904208d3a85143495"],"failure_count":0,"pending_count":0,"success_count":1}'
+Client state stoppedDL
+=== RUN   TestInstalledClientSeed
+    client_test.go:55: piece verified; 65673 requested bytes; 65673 received bytes; 1 ms; 
+--- PASS: TestInstalledClientSeed (0.01s)
+PASS
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck	2.787s

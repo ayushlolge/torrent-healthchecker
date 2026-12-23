@@ -1,0 +1,47 @@
+[
+  {
+    "name": "go",
+    "command": [
+      "go",
+      "test",
+      "-count=1",
+      "./..."
+    ],
+    "exit_code": 0,
+    "seconds": 20.81
+  },
+  {
+    "name": "python",
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover"
+    ],
+    "exit_code": 0,
+    "seconds": 1.951
+  },
+  {
+    "name": "vet",
+    "command": [
+      "go",
+      "vet",
+      "./..."
+    ],
+    "exit_code": 0,
+    "seconds": 2.104
+  },
+  {
+    "name": "build",
+    "command": [
+      "go",
+      "build",
+      "-o",
+      "healthchecker.exe",
+      "./cmd/healthchecker"
+    ],
+    "exit_code": 0,
+    "seconds": 7.691
+  }
+]

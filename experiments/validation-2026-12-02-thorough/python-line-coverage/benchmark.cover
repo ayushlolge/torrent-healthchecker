@@ -1,0 +1,317 @@
+    1: """Compare two acceptable public search results using a shared observation of each."""
+    1: import argparse
+    1: import getpass
+    1: import json
+    1: import os
+    1: import time
+    1: import re
+    1: import tempfile
+    1: from collections import Counter
+    1: from urllib.parse import urlsplit
+    1: from fractions import Fraction
+    1: from concurrent.futures import ThreadPoolExecutor
+    1: from urllib.error import HTTPError
+       
+    1: from companion import Client, EXE, close, compare_candidates, completion_leaders, prepare_candidate, rank, trial_candidates, verify_best
+    1: from checker_worker import CheckerWorker
+       
+       
+    1: def proposed_rank(row):
+           """Experimental tie-break using redundancy before complete-copy reports."""
+    4:     report=row["report"]
+    4:     s=report["sample"]
+    4:     coverage=Fraction(s["Covered"],report["pieces"]) if s["Maps"] and report["pieces"] else -1
+    4:     redundancy=-Fraction(s["Singles"],s["Covered"]) if "Singles" in s and s["Covered"] else -1
+    4:     return coverage,redundancy,s["Complete"],s["Active"]
+       
+       
+    1: WORKFLOW_POLICIES = ("highest_listed", "compare_only", "checker")
+       
+       
+    1: def verification_effect(initial_choice, selected):
+           """Classify the decision using the same sample before and after the trial."""
+    7:     if selected is None:
+    1:         return "still undecided"
+    6:     verified = selected.get("trial", {}).get("Status") == "piece verified"
+    6:     if not verified:
+    3:         return "unchanged without verification evidence"
+    3:     if initial_choice is None:
+    1:         return "abstention resolved"
+    2:     return "confirmed choice" if selected["report"]["hash"] == initial_choice else "changed choice"
+       
+       
+    1: def workflow_summary(runs):
+           """Keep search utility, submission success, abstentions and timing distinct."""
+    2:     summary = {}
+    8:     for policy in WORKFLOW_POLICIES:
+   24:         arms = [run[policy] for run in runs if policy in run]
+   12:         eligible = [arm for arm in arms if arm.get("eligible") is True]
+   11:         submitted = [arm for arm in eligible if arm.get("reference_submitted") is True]
+   11:         within = [arm for arm in submitted if arm.get("decision_to_first_piece_seconds") is not None
+    2:                   and arm["decision_to_first_piece_seconds"] <= arm["decision_window_seconds"]]
+   11:         late = [arm for arm in submitted if arm.get("decision_to_first_piece_seconds") is not None
+    2:                 and arm["decision_to_first_piece_seconds"] > arm["decision_window_seconds"]]
+    6:         summary[policy] = {
+    6:             "recorded_arms": len(arms), "eligible_searches": len(eligible),
+   18:             "eligibility_unrecorded": sum("eligible" not in arm for arm in arms),
+   17:             "recommendations": sum(arm.get("hash") is not None for arm in eligible),
+    6:             "submissions": len(submitted), "native_starts_within_deadline": len(within),
+    6:             "native_starts_per_eligible_search": len(within)/len(eligible) if eligible else None,
+    6:             "native_starts_per_submission": len(within)/len(submitted) if submitted else None,
+    6:             "late_native_starts": len(late),
+   22:             "abstentions_by_reason": dict(Counter(arm.get("reason", "Unknown") for arm in eligible
+    5:                                                   if arm["outcome"] == "abstained")),
+   24:             "failures_by_reason": dict(Counter(arm.get("reason", arm["outcome"]) for arm in arms
+    6:                                                if arm["outcome"] in ("inconclusive", "unscorable"))),
+   22:             "verification_effects": dict(Counter(arm["verification_effect"] for arm in eligible
+    5:                                                   if "verification_effect" in arm)),
+   17:             "check_payload_requested": sum(arm.get("check_payload_requested", 0) for arm in eligible),
+   17:             "check_payload_received": sum(arm.get("check_payload_received", 0) for arm in eligible),
+   11:             "decision_seconds": [arm["decision_seconds"] for arm in eligible if "decision_seconds" in arm],
+               }
+    2:     return summary
+       
+       
+    1: def workflow_outcome(run, horizon, metric="decision_to_first_piece_seconds", policies=None):
+           """Each arm was observed for a full transfer window after staging.
+           Score only the shared time from the user's decision."""
+    7:     if metric not in ("decision_to_first_piece_seconds", "decision_to_completion_seconds"):
+>>>>>>         raise ValueError("Unknown workflow metric")
+    7:     if policies is None:
+   24:         policies = [p for p in WORKFLOW_POLICIES if p in run]
+    7:     if len(policies) < 2:
+>>>>>>         return "inconclusive"
+   30:     if any(run[p]["outcome"] not in ("started", "window elapsed") for p in policies):
+    1:         return "inconclusive"
+   21:     times = {p:run[p].get(metric) for p in policies}
+   21:     arrived = [p for p in policies if times[p] is not None and times[p] <= horizon]
+    6:     verb = "completed" if metric == "decision_to_completion_seconds" else "started"
+    6:     if not arrived:
+    2:         subject = "neither" if len(policies) == 2 else "none"
+    2:         return subject + " " + verb + " within the decision window"
+    4:     if len(arrived) == 1:
+    3:         return arrived[0] + " alone " + verb + " within the decision window"
+    4:     fastest = min(times[p] for p in arrived)
+    3:     winners = [p for p in arrived if times[p] <= fastest + .25]
+    1:     if len(winners) > 1:
+>>>>>>         return "tie within polling resolution"
+    1:     return winners[0] + " faster"
+       
+       
+    1: def measure(client, selected, reference_folder=None, complete=False, worker=None):
+    2:     if len(selected)!=2:
+>>>>>>         raise ValueError("Select two acceptable results")
+    6:     if any(r.get("nbSeeders") is None or int(r["nbSeeders"]) < 0 for r in selected):
+    1:         return {"outcome": "unscorable", "reason": "Provider seed estimate missing"}
+    1:     sessions = []
+    1:     owns_worker=worker is None
+    1:     if owns_worker:
+    1:         worker=CheckerWorker(EXE)
+    1:     try:
+    1:         rows,metrics=compare_candidates(selected,client.check_network,worker=worker)
+               # compare_candidates returns rank order. Restore input order before
+               # applying stable policy ties or pairing with reference downloads.
+    1:         positions={}
+    3:         for index,row in enumerate(selected):
+    2:             positions.setdefault(row["fileUrl"],index)
+    6:         sessions=sorted((r for r in rows if "report" in r),key=lambda r:positions[r["fileUrl"]])
+    3:         errors=[r["error"] for r in rows if "error" in r]
+    1:         if errors:
+>>>>>>             return {"outcome":"inconclusive","errors":errors,"comparison_metrics":metrics}
+    1:         shortlist_ms = metrics["ranking_ms"]
+    1:         if len(sessions)!=2:
+>>>>>>             return {"outcome":"excluded","reason":"Duplicate torrent info hash","comparison_metrics":metrics}
+    1:         if sessions[0]["report"]["hash"] == sessions[1]["report"]["hash"]:
+>>>>>>             return {"outcome":"excluded","reason":"Same torrent info hash"}
+    1:         ranked = sorted(sessions,key=rank,reverse=True)
+    1:         proposed = sorted(sessions,key=proposed_rank,reverse=True)
+    3:         listed = max(sessions,key=lambda r:int(r["nbSeeders"]))
+               # Observe each candidate once, concurrently, so both strategies use the
+               # same transfers. Reconstruct the sequential policy cost from their timings.
+    1:         client.check_network()
+    2:         with ThreadPoolExecutor(max_workers=2) as pool:
+    3:             list(pool.map(lambda row: verify_best([row],lambda: None), sessions))
+    1:         def replay(order):
+    2:             checks = []
+    2:             for row in trial_candidates(order):
+    2:                 checks.append(row)
+    2:                 if row["trial"]["Status"] == "piece verified":
+    2:                     return row, checks
+>>>>>>             return order[0], checks
+       
+    1:         chosen, attempted = replay(ranked)
+    1:         def summary(row, checks):
+    3:             verified = row.get("trial", {}).get("Status")=="piece verified"
+    8:             elapsed = shortlist_ms + sum(r["trial"]["Milliseconds"] for r in checks)
+    5:             observed=[r["trial"].get("Received") for r in checks]
+    6:             return {"choice":row["fileName"],"hash":row["report"]["hash"],"verified":verified,
+    3:                     "estimated_ms_to_first_verified_piece":elapsed if verified and checks else None,
+    8:                     "extra_check_bytes":sum(r["trial"]["Requested"] for r in checks),
+    8:                     "observed_check_payload_bytes":sum(observed) if all(n is not None for n in observed) else None,
+    8:                     "inconclusive_checks":sum(r["trial"]["Status"]=="inconclusive" for r in checks),
+    3:                     "full_completion":"unmeasured"}
+    1:         a,b = summary(chosen,attempted),summary(listed,[])
+    1:         proposed_choice, proposed_attempts = replay(proposed)
+    1:         c=summary(proposed_choice,proposed_attempts)
+    2:         outcome = ("both failed to verify" if not a["verified"] and not b["verified"] else
+    1:                    "tie" if a["verified"] == b["verified"] else
+>>>>>>                    "checker verified" if a["verified"] else "listed choice verified")
+    3:         collected = [r["trial"] for r in sessions if "trial" in r]
+    2:         result = {"outcome":outcome,"checker":a,"highest_listed":b,
+    4:                 "observation_check_requested_bytes":sum(r.get("trial",{}).get("Requested",0) for r in sessions),
+    4:                 "observation_check_received_bytes":(sum(t["Received"] for t in collected)
+    4:                     if all("Received" in t for t in collected) else None),
+    1:                 "comparison_metrics":metrics,"shared_discovery":True,
+    1:                 "proposed":c,"proposed_rule":"coverage, fewer singly advertised pieces, complete-copy reports, responding peers",
+    1:                 "listed_count_tie":int(sessions[0]["nbSeeders"])==int(sessions[1]["nbSeeders"]),
+    6:                 "observations":[{"name":r["fileName"],"seeds":r["nbSeeders"],
+    6:                                  "sample":r["report"],"trial":r.get("trial")} for r in sessions]}
+    1:         if reference_folder is not None:
+    1:             from field_reference import observe, decision_outcome, reference_budget_issue
+    1:             result["checker_trial_outcome"] = result.pop("outcome")
+    3:             issue=reference_budget_issue([r["report"] for r in sessions])
+    1:             if issue:
+>>>>>>                 result["outcome"]="reference unscorable"
+>>>>>>                 result["reference_budget_issue"]=issue
+>>>>>>                 return result
+    4:             reference = observe(client,selected,[r["report"]["hash"] for r in sessions],
+    1:                                 reference_folder,complete=complete)
+    1:             result["qbittorrent"] = reference
+    1:             result["outcome"] = decision_outcome(a["hash"],b["hash"],reference,result["listed_count_tie"])
+    1:             result["proposed_outcome"] = decision_outcome(c["hash"],b["hash"],reference,result["listed_count_tie"])
+    1:             if complete:
+    1:                 result["first_piece_outcome"] = result["outcome"]
+    1:                 result["proposed_first_piece_outcome"] = result["proposed_outcome"]
+    1:                 result["outcome"] = decision_outcome(a["hash"],b["hash"],reference,result["listed_count_tie"],"completed_seconds")
+    1:                 result["proposed_outcome"] = decision_outcome(c["hash"],b["hash"],reference,result["listed_count_tie"],"completed_seconds")
+    4:             for summary in (a,b,c):
+    3:                 elapsed = reference[summary["hash"]]["completed_seconds"]
+    3:                 summary["reference_first_piece_seconds"]=reference[summary["hash"]]["first_piece_seconds"]
+    3:                 summary["reference_completed_seconds"]=elapsed
+    5:                 summary["full_completion"] = ("completed" if elapsed is not None else
+    2:                                               "window elapsed" if complete else "unmeasured")
+    1:         return result
+           finally:
+    3:         for row in sessions:
+    2:             if row["process"].poll() is None:
+>>>>>>                 close(row["process"])
+    1:         if owns_worker:
+    1:             worker.close()
+       
+       
+    1: def time_workflow(client, case, policy, folder):
+           """Time one actual decision and download in a fresh reference profile."""
+   15:     from field_reference import observe, REFERENCE_RATE, REFERENCE_WINDOW, reference_budget_issue
+   15:     rows = case["candidates"]
+   15:     if policy not in WORKFLOW_POLICIES or len(rows) != 2:
+>>>>>>         raise ValueError("Expected a two-result workflow and a known policy")
+   45:     counts = [int(row["nbSeeders"]) if row.get("nbSeeders") is not None else -1 for row in rows]
+   27:     listed_issue = ("Missing provider counts" if min(counts) < 0 else
+   12:                     "Tied provider counts" if counts[0] == counts[1] else None)
+           # Establish expected identities before either clock starts. Use saved hashes
+           # or identify a magnet locally. Never fetch the baseline's provider URL here.
+   15:     hashes = []
+   15:     observations = case.get("observations", [])
+   30:     with tempfile.TemporaryDirectory() as tmp:
+   45:         for i, row in enumerate(rows):
+   30:             key = row.get("expected_info_hash")
+   30:             if not key and len(observations) == len(rows):
+>>>>>>                 key = observations[i].get("report", {}).get("hash")
+   30:             if not key and urlsplit(row["fileUrl"]).scheme == "magnet":
+>>>>>>                 _, key = prepare_candidate(row, tmp, i)
+   30:             if not key or not re.fullmatch(r"[a-fA-F0-9]{40}", key):
+>>>>>>                 raise ValueError("Save a compared pair with known torrent identities first")
+   30:             hashes.append(key.lower())
+   15:     if hashes[0] == hashes[1]:
+>>>>>>         return {"eligible":False, "outcome":"unscorable", "reason":"Both rows describe the same torrent"}
+   15:     saved = [o.get("report", {}) for o in observations]
+   15:     saved += [o.get("sample", {}) for o in case.get("ranking_benchmark", {}).get("observations", [])]
+   15:     issue = reference_budget_issue([r for r in saved if r.get("hash") in hashes])
+   15:     if issue:
+>>>>>>         return {"eligible":False, "outcome":"unscorable", "reason":issue["reason"]}
+   15:     client.check_network()
+   15:     started = time.monotonic()
+   15:     selected = rows[counts.index(max(counts))]
+   15:     key = hashes[counts.index(max(counts))]
+   15:     trials = []
+   15:     metrics = None
+   15:     worker = None
+   15:     diagnostics = {"eligible":True, "decision_window_seconds":REFERENCE_WINDOW, "reference_submitted":False}
+   15:     try:
+   15:         if policy == "highest_listed" and listed_issue:
+    4:             return {**diagnostics, "outcome":"abstained", "reason":listed_issue,
+    2:                     "decision_seconds":round(time.monotonic()-started,3),
+    2:                     "check_payload_requested":0, "check_payload_received":0, "trials":[]}
+   13:         if policy in ("checker", "compare_only"):
+   11:             worker = CheckerWorker(EXE)
+   11:             ranked, metrics = compare_candidates(rows, client.check_network, worker=worker)
+   33:             expected = {row["fileUrl"]: key for row, key in zip(rows, hashes)}
+   33:             if {r["fileUrl"]:r.get("report", {}).get("hash") for r in ranked} != expected:
+>>>>>>                 return {**diagnostics, "outcome":"inconclusive", "reason":"Could not compare both expected torrents",
+>>>>>>                         "decision_seconds":round(time.monotonic()-started,3), "comparison_metrics":metrics}
+   11:             before = completion_leaders(ranked)
+   11:             initial_choice = before[0]["report"]["hash"] if len(before) == 1 else None
+   11:             if policy == "checker":
+    7:                 verify_best(ranked, client.check_network)
+   33:             trials = [r["trial"] for r in ranked if "trial" in r]
+  110:             diagnostics.update(observations=[{k:r[k] for k in ("fileName","report","trial") if k in r} for r in ranked],
+   11:                                comparison_choice=initial_choice,
+   25:                                comparison_leaders=[r["report"]["hash"] for r in before])
+   11:             leaders = completion_leaders(ranked)
+   11:             if policy == "checker":
+   21:                 leaders = [r for r in ranked if rank(r)[0]] or leaders
+    7:                 diagnostics["verification_effect"] = verification_effect(initial_choice, leaders[0] if len(leaders) == 1 else None)
+   11:             if len(leaders) != 1:
+    4:                 return {**diagnostics, "outcome":"abstained", "reason":"No clear winner", "comparison_metrics":metrics,
+    2:                         "decision_seconds":round(time.monotonic()-started,3), "trials":trials,
+    6:                         "check_payload_requested":sum(t["Requested"] for t in trials),
+    6:                         "check_payload_received":sum(t["Received"] for t in trials)}
+    9:             selected = leaders[0]
+    9:             key = selected["report"]["hash"]
+    9:             diagnostics["verification_changed_choice"] = (key != initial_choice
+    9:                 if initial_choice is not None and policy == "checker" else None)
+   11:         decision_seconds = time.monotonic() - started
+   22:         report = {**diagnostics, "hash":key, "decision_seconds":round(decision_seconds,3),
+   29:                   "check_payload_requested":sum(t["Requested"] for t in trials),
+   29:                   "check_payload_received":sum(t["Received"] for t in trials),
+   11:                   "trials":trials, "comparison_metrics":metrics,
+   11:                   "reference_rate_bytes_per_second":REFERENCE_RATE, "reference_window_seconds":REFERENCE_WINDOW}
+   11:         try:
+   11:             submission = {"reference_submitted":False}
+   32:             result = observe(client,[selected],[key],folder,complete=case.get("small_completion_fixture") is True,
+   21:                              decision_started=started, submission=submission)[key]
+    1:         except (OSError, ValueError, RuntimeError) as exc:
+    1:             return dict(report, **submission, outcome="inconclusive", reason=str(exc))
+   10:         report.update(reference_submitted=True)
+   10:         return dict(report, **result, outcome="started" if result["first_piece_seconds"] is not None else "window elapsed")
+           finally:
+   15:         if worker is not None:
+   11:             worker.close()
+       
+       
+    1: def main():
+>>>>>>     parser = argparse.ArgumentParser(description=__doc__)
+>>>>>>     parser.add_argument("query")
+>>>>>>     args = parser.parse_args()
+>>>>>>     client = Client(os.environ.get("QBT_PORT","8080"))
+>>>>>>     try:
+>>>>>>         client.call("app/version")
+>>>>>>     except HTTPError:
+>>>>>>         client.call("auth/login",username=input("Web UI username: "),password=getpass.getpass())
+>>>>>>     rows = client.search(args.query)
+>>>>>>     for i,row in enumerate(rows,1):
+>>>>>>         print(i,row["fileName"],row["fileSize"],row["siteUrl"],row["nbSeeders"])
+>>>>>>     indexes = input("Select two acceptable lawful alternatives by row number, or Enter to exit: ").split()
+>>>>>>     if not indexes:
+>>>>>>         return
+>>>>>>     numbers = [int(i) for i in indexes]
+>>>>>>     if len(numbers)!=2 or len(set(numbers))!=2 or not all(1<=i<=len(rows) for i in numbers):
+>>>>>>         parser.error("Select two different result rows")
+>>>>>>     output = measure(client,[rows[i-1] for i in numbers])
+>>>>>>     print(json.dumps(output,indent=2))
+       
+       
+    1: if __name__=="__main__":
+>>>>>>     main()
+       
+       

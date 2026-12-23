@@ -1,0 +1,58 @@
+[
+  {
+    "name": "final-go",
+    "command": [
+      "go",
+      "test",
+      "-count=1",
+      "./..."
+    ],
+    "exit_code": 0,
+    "seconds": 14.172
+  },
+  {
+    "name": "final-python",
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover"
+    ],
+    "exit_code": 0,
+    "seconds": 1.742
+  },
+  {
+    "name": "final-build",
+    "command": [
+      "go",
+      "build",
+      "-o",
+      "healthchecker.exe",
+      "./cmd/healthchecker"
+    ],
+    "exit_code": 0,
+    "seconds": 2.059
+  },
+  {
+    "name": "final-vet",
+    "command": [
+      "go",
+      "vet",
+      "./..."
+    ],
+    "exit_code": 0,
+    "seconds": 1.602
+  },
+  {
+    "name": "final-audit",
+    "command": [
+      "python",
+      "-B",
+      "validation-astra-followup/audit_checks.py",
+      "audit"
+    ],
+    "exit_code": 0,
+    "seconds": 5.087
+  }
+]

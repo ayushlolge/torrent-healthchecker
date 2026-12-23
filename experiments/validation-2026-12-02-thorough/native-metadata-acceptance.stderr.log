@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "C:\Users\hp\OneDrive\Documents\ChatGPT\torrent healthchecker\validation-2026-12-02-thorough\native_metadata_probe.py", line 62, in <module>
+    live_smoke.main(source_fixture=True)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hp\OneDrive\Documents\ChatGPT\torrent healthchecker\live_smoke.py", line 101, in main
+    return run_client_fixture(client,profile)
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\unittest\mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\unittest\mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\unittest\mock.py", line 1234, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "C:\Users\hp\OneDrive\Documents\ChatGPT\torrent healthchecker\validation-2026-12-02-thorough\native_metadata_probe.py", line 35, in probe
+    response = client.add_metadata(raw,stopped='true',savepath=str(Path(folder)/name))
+  File "C:\Users\hp\OneDrive\Documents\ChatGPT\torrent healthchecker\companion.py", line 80, in add_metadata
+    with self.http.open(req, timeout=8) as response:
+         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 495, in open
+    response = meth(req, response)
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 466, in _call_chain
+    result = func(*args)
+  File "C:\Users\hp\AppData\Local\Programs\Python\Python313\Lib\urllib\request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 415: Unsupported Media Type

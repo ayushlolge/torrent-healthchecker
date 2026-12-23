@@ -1,0 +1,36 @@
+[
+  {
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "test_benchmark",
+      "test_reference_telemetry"
+    ],
+    "exit_code": 0,
+    "seconds": 0.839
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "test_workflow_rotation"
+    ],
+    "exit_code": 0,
+    "seconds": 0.953
+  },
+  {
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover"
+    ],
+    "exit_code": 0,
+    "seconds": 3.499
+  }
+]

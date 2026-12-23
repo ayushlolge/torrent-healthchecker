@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "saved_candidates": 2,
+  "chosen": {
+    "fileName": "Sintel.2010.720p.WEB.H264-CLASSiCALHD",
+    "fileUrl": "magnet:?xt=urn:btih:150922BCE30A1091E347741EBBF96072593A69B4&dn=Sintel.2010.720p.WEB.H264-CLASSiCALHD&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+    "hash": "150922bce30a1091e347741ebbf96072593a69b4",
+    "added_at": "2026-12-04T17:11:12.495951+00:00"
+  },
+  "native_state": "stoppedDL",
+  "native_downloaded_bytes": 0,
+  "reopened_transfer_labels": [
+    "Previous check 0 minutes ago \u00b7 Awaiting verification",
+    "Previous check 0 minutes ago \u00b7 Awaiting metadata"
+  ],
+  "profile_warmup_seconds": 0,
+  "client_version": "v5.2.0",
+  "network_settings": {
+    "proxy_type": "None",
+    "current_network_interface": "",
+    "current_interface_address": "",
+    "i2p_enabled": false,
+    "dht": true,
+    "pex": true,
+    "lsd": true,
+    "encryption": 0,
+    "bittorrent_protocol": 0,
+    "listen_port": 61307,
+    "max_connec": 500,
+    "max_connec_per_torrent": 100,
+    "dl_limit": 0,
+    "up_limit": 0
+  },
+  "started_at": "2026-12-04T17:10:59.997496+00:00",
+  "finished_at": "2026-12-04T17:11:12.594431+00:00",
+  "verification_budget": {
+    "piece_bytes_per_candidate": 4194304,
+    "seconds_per_candidate": 30,
+    "candidates": 2,
+    "total_piece_bytes": 8388608
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "iteration": 1,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.585
+  },
+  {
+    "iteration": 2,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.623
+  },
+  {
+    "iteration": 3,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.474
+  },
+  {
+    "iteration": 4,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 1.623
+  },
+  {
+    "iteration": 5,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.468
+  },
+  {
+    "iteration": 6,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 1.623
+  },
+  {
+    "iteration": 7,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 1.685
+  },
+  {
+    "iteration": 8,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.587
+  },
+  {
+    "iteration": 9,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.496
+  },
+  {
+    "iteration": 10,
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 2.714
+  }
+]

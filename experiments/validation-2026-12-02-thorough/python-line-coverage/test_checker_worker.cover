@@ -1,0 +1,71 @@
+    1: import unittest
+    1: import threading
+    1: from unittest.mock import patch
+       
+    1: from checker_worker import CheckerWorker, WorkerTrial
+    1: from companion import EXE
+       
+       
+    3: @unittest.skipUnless(EXE.exists(), "build the Go helper for pipe integration tests")
+    2: class WorkerPipeTests(unittest.TestCase):
+    1:     def test_new_request_waits_for_worker_shutdown(self):
+    1:         worker=CheckerWorker(EXE)
+    1:         _,future=worker.request("sample",magnet="invalid")
+    1:         with self.assertRaises(ValueError):future.result(timeout=4)
+    1:         original=worker.proc
+    1:         wait=original.wait
+    1:         closing=threading.Event()
+    1:         release=threading.Event()
+    1:         requested=threading.Event()
+    1:         errors=[]
+    1:         def delayed_wait(timeout):
+    1:             closing.set()
+    1:             if not release.wait(3):raise RuntimeError("test shutdown was not released")
+    1:             return wait(timeout=timeout)
+    1:         def request():
+    1:             try:
+    1:                 _,pending=worker.request("sample",magnet="invalid")
+    1:                 with self.assertRaises(ValueError):pending.result(timeout=4)
+>>>>>>             except BaseException as exc:errors.append(exc)
+    1:             finally:requested.set()
+    1:         closer=threading.Thread(target=worker.close)
+    1:         sender=threading.Thread(target=request)
+    1:         try:
+    2:             with patch.object(original,"wait",side_effect=delayed_wait):
+    1:                 closer.start()
+    1:                 self.assertTrue(closing.wait(2))
+    1:                 sender.start()
+    1:                 self.assertFalse(requested.wait(.05))
+    1:                 release.set()
+    1:                 closer.join(4)
+    1:                 sender.join(5)
+    1:             self.assertTrue(requested.is_set())
+    1:             self.assertFalse(errors,errors)
+    1:             self.assertIsNot(worker.proc,original)
+    1:             self.assertIsNone(worker.proc.poll())
+               finally:
+    1:             release.set()
+    1:             worker.close()
+       
+    1:     def test_errors_keep_same_worker_and_close_is_idempotent(self):
+    1:         worker=CheckerWorker(EXE)
+    1:         try:
+    1:             _,future=worker.request("sample",magnet="invalid")
+    1:             with self.assertRaises(ValueError):future.result(timeout=4)
+    1:             process=worker.proc
+    1:             _,future=worker.request("sample",magnet="also invalid")
+    1:             with self.assertRaises(ValueError):future.result(timeout=4)
+    1:             self.assertIs(worker.proc,process)
+    1:             self.assertIsNone(process.poll())
+               finally:
+    1:             worker.close()
+    1:             worker.close()
+    1:         self.assertIsNotNone(process.poll())
+       
+    1:     def test_stale_trial_does_not_restart_worker(self):
+    1:         worker=CheckerWorker(EXE)
+    1:         trial=WorkerTrial(worker,1)
+    1:         with self.assertRaises(RuntimeError):trial.communicate("verify\n",timeout=1)
+    1:         self.assertIsNone(worker.proc)
+    1:         trial.terminate()
+    1:         self.assertTrue(trial.closed)

@@ -1,0 +1,8 @@
+{
+  "exit_code": 0,
+  "seconds": 47.06845580006484,
+  "compiler": "C:\\Users\\hp\\OneDrive\\Documents\\ChatGPT\\torrent healthchecker\\.toolchains\\llvm-mingw-20261117-ucrt-x86_64\\bin\\x86_64-w64-mingw32-clang.exe",
+  "archive_sha256": "4d002e330a0f703625aa5ccbc37e96f8f824413e163bfc7336774aabd2c3a412",
+  "source": "https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip",
+  "cc": "x86_64-w64-mingw32-clang.exe"
+}

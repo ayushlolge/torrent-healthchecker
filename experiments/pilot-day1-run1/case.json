@@ -1,0 +1,45 @@
+{
+  "captured_at": "2026-12-02T16:00:42.831623+00:00",
+  "query": "Big Buck Bunny 720p",
+  "candidates": [
+    {
+      "fileName": "Big Buck Bunny (2008) BRRip 720p x264 -MitZep",
+      "fileUrl": "magnet:?xt=urn:btih:54DEC3E7B1169FAD5587D5A9E30FAFA92097EAB7&dn=Big+Buck+Bunny+%282008%29+BRRip+720p+x264+-MitZep&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+      "fileSize": 78356166,
+      "nbSeeders": 0,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org",
+      "engineName": "piratebay",
+      "descrLink": "https://thepiratebay.org/description.php?id=6225770",
+      "provider_observed_at": "2026-12-02T16:00:42.274975+00:00",
+      "provider_selected_at": "2026-12-02T16:00:42.350878+00:00"
+    },
+    {
+      "fileName": "Big Buck Bunny (2008) 720p Bluray nHD x264-NhaNc3",
+      "fileUrl": "magnet:?xt=urn:btih:A9DF29DE659E590A8AD3CB084407BE38EC2CE4F2&dn=Big+Buck+Bunny+%282008%29+720p+Bluray+nHD+x264-NhaNc3&tr=udp%3A%2F%2Ftracker.internetwarriors.net%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fp4p.arenabg.ch%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fwww.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Fretracker.lanta-net.ru%3A2710%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce&tr=udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+      "fileSize": 219538056,
+      "nbSeeders": 1,
+      "nbLeechers": 0,
+      "siteUrl": "https://thepiratebay.org",
+      "engineName": "piratebay",
+      "descrLink": "https://thepiratebay.org/description.php?id=5975688",
+      "provider_observed_at": "2026-12-02T16:00:42.274975+00:00",
+      "provider_selected_at": "2026-12-02T16:00:42.505988+00:00"
+    }
+  ],
+  "observations": [
+    {
+      "report": {
+        "hash": "54dec3e7b1169fad5587d5a9e30fafa92097eab7"
+      }
+    },
+    {
+      "report": {
+        "hash": "a9df29de659e590a8ad3cb084407be38ec2ce4f2"
+      }
+    }
+  ],
+  "acceptance_criteria": "Full conventional 2D Big Buck Bunny film in 720p; common video containers accepted; exclude trailers and soundtracks.",
+  "preliminary_check": "Identity only; no peer sample or payload trial",
+  "metadata_cache_present": true
+}

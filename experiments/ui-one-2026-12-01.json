@@ -1,0 +1,27 @@
+{
+  "mode": "GUI with simulated 50 ms preparation, 300 ms sampling, 200 ms verification",
+  "candidates": 1,
+  "network_accuracy_evidence": false,
+  "metrics": {
+    "workers": 3,
+    "selected": 1,
+    "unique": 1,
+    "first_result_ms": 353,
+    "ranking_ms": 354,
+    "candidates": [
+      {
+        "selected_index": 0,
+        "finished_ms": 353,
+        "checked": 8,
+        "responding": 2,
+        "coverage_unknown": false,
+        "error": null
+      }
+    ],
+    "first_visible_ms": 364,
+    "final_visible_ms": 364,
+    "verification_ms": 245,
+    "inconclusive_trials": 0,
+    "first_verified_ms": 609
+  }
+}

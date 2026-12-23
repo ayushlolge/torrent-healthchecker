@@ -1,0 +1,407 @@
+{
+  "window_seconds": 30,
+  "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+  "payload_requested_bytes": 0,
+  "checker_samples": [
+    {
+      "seconds": 7.159,
+      "report": {
+        "dht_responses": 0,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 3032,
+        "endpoints": 0,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-netinst.iso",
+            "length": 794820608
+          }
+        ],
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 5,
+        "peer_limit_reached": false,
+        "piece_length": 262144,
+        "pieces": 3032,
+        "routing_nodes": 0,
+        "sample": {
+          "Checked": 0,
+          "Active": 0,
+          "Maps": 0,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 794820608,
+        "traversal_complete": true
+      }
+    },
+    {
+      "seconds": 14.313,
+      "report": {
+        "dht_responses": 0,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 3032,
+        "endpoints": 0,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-netinst.iso",
+            "length": 794820608
+          }
+        ],
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 5,
+        "peer_limit_reached": false,
+        "piece_length": 262144,
+        "pieces": 3032,
+        "routing_nodes": 0,
+        "sample": {
+          "Checked": 0,
+          "Active": 0,
+          "Maps": 0,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 794820608,
+        "traversal_complete": true
+      }
+    },
+    {
+      "seconds": 24.528,
+      "report": {
+        "dht_responses": 0,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 3032,
+        "endpoints": 0,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-netinst.iso",
+            "length": 794820608
+          }
+        ],
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 5,
+        "peer_limit_reached": false,
+        "piece_length": 262144,
+        "pieces": 3032,
+        "routing_nodes": 0,
+        "sample": {
+          "Checked": 0,
+          "Active": 0,
+          "Maps": 0,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 794820608,
+        "traversal_complete": true
+      }
+    }
+  ],
+  "qbittorrent": [
+    {
+      "seconds": 0.003,
+      "dht_nodes": 0,
+      "connection_status": "disconnected"
+    },
+    {
+      "seconds": 0.526,
+      "dht_nodes": 0,
+      "connection_status": "disconnected"
+    },
+    {
+      "seconds": 1.041,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 1.546,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 2.059,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 2.562,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 3.063,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 3.59,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 4.109,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 4.613,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 5.125,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 5.64,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 6.145,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 6.659,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 7.174,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 7.678,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 8.182,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 8.707,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 9.211,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 9.725,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 10.229,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 10.75,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 11.276,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 11.78,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 12.292,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 12.794,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 13.308,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 13.812,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 14.341,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 14.843,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 15.348,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 15.873,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 16.378,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 16.879,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 17.391,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 17.894,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 18.415,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 18.941,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 19.446,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 19.949,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 20.451,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 20.976,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 21.48,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 22.008,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 22.51,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 23.023,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 23.525,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 24.028,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 24.531,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 25.048,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 25.574,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 26.078,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 26.591,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 27.107,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 27.611,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 28.124,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 28.626,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 29.128,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    },
+    {
+      "seconds": 29.63,
+      "dht_nodes": 0,
+      "connection_status": "firewalled"
+    }
+  ],
+  "scope": "Independent DHT node counts and repeated non-announcing checker lookups; native client uses its metadata-only discovery. Counts do not establish torrent availability or identify the cause of missing replies."
+}

@@ -1,0 +1,165 @@
+{
+  "eligible": true,
+  "decision_window_seconds": 40,
+  "reference_submitted": true,
+  "observations": [
+    {
+      "fileName": "debian-13.8.0-amd64-netinst.iso",
+      "report": {
+        "dht_responses": 5,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 3032,
+        "endpoints": 64,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-netinst.iso",
+            "length": 794820608
+          }
+        ],
+        "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+        "metadata_name": "debian-13.8.0-amd64-netinst.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 8,
+        "peer_limit_reached": true,
+        "piece_length": 262144,
+        "pieces": 3032,
+        "routing_nodes": 5,
+        "sample": {
+          "Checked": 8,
+          "Active": 1,
+          "Maps": 1,
+          "Complete": 1,
+          "Covered": 3032,
+          "Singles": 3032
+        },
+        "size": 794820608,
+        "traversal_complete": false
+      }
+    },
+    {
+      "fileName": "debian-13.8.0-amd64-DVD-1.iso",
+      "report": {
+        "dht_responses": 1,
+        "discovery_timed_out": false,
+        "eligible_trial_pieces": 15124,
+        "endpoints": 0,
+        "file_count": 1,
+        "files": [
+          {
+            "path": "debian-13.8.0-amd64-DVD-1.iso",
+            "length": 3964551168
+          }
+        ],
+        "hash": "b5641b50d87b711136979587924e52778339e700",
+        "metadata_name": "debian-13.8.0-amd64-DVD-1.iso",
+        "metadata_source": "torrent file",
+        "nodes_contacted": 7,
+        "peer_limit_reached": false,
+        "piece_length": 262144,
+        "pieces": 15124,
+        "routing_nodes": 5,
+        "sample": {
+          "Checked": 0,
+          "Active": 0,
+          "Maps": 0,
+          "Complete": 0,
+          "Covered": 0,
+          "Singles": 0
+        },
+        "size": 3964551168,
+        "traversal_complete": true
+      }
+    }
+  ],
+  "comparison_choice": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+  "comparison_leaders": [
+    "e75a1a6b922815d64cfa9b8904208d3a85143495"
+  ],
+  "verification_changed_choice": null,
+  "hash": "e75a1a6b922815d64cfa9b8904208d3a85143495",
+  "decision_seconds": 6.649,
+  "check_payload_requested": 0,
+  "check_payload_received": 0,
+  "trials": [],
+  "comparison_metrics": {
+    "workers": 3,
+    "selected": 2,
+    "first_result_ms": 4253,
+    "unique": 2,
+    "candidates": [
+      {
+        "selected_index": 0,
+        "finished_ms": 6647,
+        "checked": 8,
+        "responding": 1,
+        "coverage_unknown": false,
+        "error": null
+      },
+      {
+        "selected_index": 1,
+        "finished_ms": 4253,
+        "checked": 0,
+        "responding": 0,
+        "coverage_unknown": true,
+        "error": null
+      }
+    ],
+    "ranking_ms": 6649
+  },
+  "reference_rate_bytes_per_second": 1048576,
+  "reference_window_seconds": 40,
+  "first_piece_seconds": 4.514,
+  "completed_seconds": null,
+  "submission_seconds": 6.651,
+  "first_connected_seconds": 7.731,
+  "first_payload_seconds": 10.619,
+  "downloaded_bytes": 436708,
+  "telemetry_samples": 18,
+  "telemetry_error": null,
+  "observed_transports": [
+    "BT",
+    "Web",
+    "\u03bcTP"
+  ],
+  "helper_source": null,
+  "helper_peer": null,
+  "helper_peer_match": "unknown",
+  "polling_interval_seconds": 0.25,
+  "decision_to_first_piece_seconds": 12.241,
+  "decision_to_completion_seconds": null,
+  "native_start_seconds": 7.727,
+  "last_piece_state_counts": {
+    "0": 2887,
+    "1": 144,
+    "2": 1
+  },
+  "native_observation": "piece verified",
+  "outcome": "started",
+  "profile_warmup_seconds": 10,
+  "client_version": "v5.2.0",
+  "network_settings": {
+    "proxy_type": "None",
+    "current_network_interface": "",
+    "current_interface_address": "",
+    "i2p_enabled": false,
+    "dht": true,
+    "pex": true,
+    "lsd": true,
+    "encryption": 0,
+    "bittorrent_protocol": 0,
+    "listen_port": 65197,
+    "max_connec": 500,
+    "max_connec_per_torrent": 100,
+    "dl_limit": 0,
+    "up_limit": 0
+  },
+  "started_at": "2026-12-02T05:35:28.556275+00:00",
+  "finished_at": "2026-12-02T05:35:50.818344+00:00",
+  "verification_budget": {
+    "piece_bytes_per_candidate": 4194304,
+    "seconds_per_candidate": 30,
+    "candidates": 2,
+    "total_piece_bytes": 8388608
+  }
+}

@@ -1,0 +1,4 @@
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/cmd/healthchecker	2.395s
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery	1.373s
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet	0.868s
+ok  	github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck	9.474s

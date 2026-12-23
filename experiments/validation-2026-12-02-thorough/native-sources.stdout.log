@@ -1,0 +1,109 @@
+Installed client v5.2.0
+[
+  {
+    "kind": "pinned",
+    "reverse": false,
+    "hash": "3a8ed11e5ba9ab34b0ba36044385ba7a6f0c7723",
+    "state": "stoppedDL",
+    "tracker_tiers": {
+      "http://127.0.0.1:1/announce": 0
+    },
+    "web_seeds_observed": [
+      "http://127.0.0.1:1/test"
+    ],
+    "expected_web_seeds": [
+      "http://127.0.0.1:1/test"
+    ],
+    "downloaded": 0
+  },
+  {
+    "kind": "pinned",
+    "reverse": true,
+    "hash": "3a8ed11e5ba9ab34b0ba36044385ba7a6f0c7723",
+    "state": "stoppedDL",
+    "tracker_tiers": {
+      "http://127.0.0.1:1/announce": 0
+    },
+    "web_seeds_observed": [
+      "http://127.0.0.1:1/test"
+    ],
+    "expected_web_seeds": [
+      "http://127.0.0.1:1/test"
+    ],
+    "downloaded": 0
+  },
+  {
+    "kind": "magnet",
+    "reverse": false,
+    "hash": "3a8ed11e5ba9ab34b0ba36044385ba7a6f0c7723",
+    "state": "stoppedDL",
+    "tracker_tiers": {
+      "http://127.0.0.1:1/announce": 0,
+      "http://127.0.0.1:2/announce": 1
+    },
+    "web_seeds_observed": [
+      "http://127.0.0.1:1/test",
+      "http://127.0.0.1:2/test"
+    ],
+    "expected_web_seeds": [
+      "http://127.0.0.1:1/test",
+      "http://127.0.0.1:2/test"
+    ],
+    "downloaded": 0
+  },
+  {
+    "kind": "magnet",
+    "reverse": true,
+    "hash": "3a8ed11e5ba9ab34b0ba36044385ba7a6f0c7723",
+    "state": "stoppedDL",
+    "tracker_tiers": {
+      "http://127.0.0.1:2/announce": 0,
+      "http://127.0.0.1:1/announce": 1
+    },
+    "web_seeds_observed": [
+      "http://127.0.0.1:1/test",
+      "http://127.0.0.1:2/test"
+    ],
+    "expected_web_seeds": [
+      "http://127.0.0.1:1/test",
+      "http://127.0.0.1:2/test"
+    ],
+    "downloaded": 0
+  },
+  {
+    "kind": "tiers",
+    "reverse": false,
+    "hash": "3a8ed11e5ba9ab34b0ba36044385ba7a6f0c7723",
+    "state": "stoppedDL",
+    "tracker_tiers": {
+      "http://127.0.0.1:2/announce": 0,
+      "http://127.0.0.1:1/announce": 0,
+      "http://127.0.0.1:4/announce": 1
+    },
+    "web_seeds_observed": [
+      "http://127.0.0.1:1/test"
+    ],
+    "expected_web_seeds": [
+      "http://127.0.0.1:1/test"
+    ],
+    "downloaded": 0
+  },
+  {
+    "kind": "tiers",
+    "reverse": true,
+    "hash": "3a8ed11e5ba9ab34b0ba36044385ba7a6f0c7723",
+    "state": "stoppedDL",
+    "tracker_tiers": {
+      "http://127.0.0.1:2/announce": 0,
+      "http://127.0.0.1:1/announce": 0,
+      "http://127.0.0.1:4/announce": 1
+    },
+    "web_seeds_observed": [
+      "http://127.0.0.1:1/test"
+    ],
+    "expected_web_seeds": [
+      "http://127.0.0.1:1/test"
+    ],
+    "downloaded": 0
+  }
+]

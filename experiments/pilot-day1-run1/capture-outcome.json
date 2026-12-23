@@ -1,0 +1,30 @@
+{
+  "eligible_pair_saved": true,
+  "queries": 1,
+  "profile_warmup_seconds": 0,
+  "client_version": "v5.2.0",
+  "network_settings": {
+    "proxy_type": "None",
+    "current_network_interface": "",
+    "current_interface_address": "",
+    "i2p_enabled": false,
+    "dht": true,
+    "pex": true,
+    "lsd": true,
+    "encryption": 0,
+    "bittorrent_protocol": 0,
+    "listen_port": 45779,
+    "max_connec": 500,
+    "max_connec_per_torrent": 100,
+    "dl_limit": 0,
+    "up_limit": 0
+  },
+  "started_at": "2026-12-02T16:00:18.811074+00:00",
+  "finished_at": "2026-12-02T16:00:42.886120+00:00",
+  "verification_budget": {
+    "piece_bytes_per_candidate": 4194304,
+    "seconds_per_candidate": 30,
+    "candidates": 2,
+    "total_piece_bytes": 8388608
+  }
+}
