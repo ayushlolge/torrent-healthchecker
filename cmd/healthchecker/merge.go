@@ -7,13 +7,33 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/bencodeguard"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
 )
+
+const (
+	maxMergedTrackers = 128
+	maxMergedWebSeeds = 32
+)
+
+func hasControlChar(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < 0x20 || s[i] == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+func normalizedURLKey(u *url.URL) string {
+	return strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + u.RequestURI()
+}
 
 // With metadata, merge outer sources while preserving raw info and primary tiers.
 // Without metadata, emit one validated magnet carrying the combined sources.
@@ -31,32 +51,42 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 		return err
 	}
 	hash, err := hex.DecodeString(request.Hash)
-	if err != nil || len(hash) != 20 || len(request.Torrents)+len(request.Magnets) == 0 || len(request.Torrents) > 5 || len(request.Magnets) > 5 {
+	if err != nil || len(hash) != 20 || len(request.Torrents)+len(request.Magnets) == 0 || len(request.Torrents)+len(request.Magnets) > 5 {
 		return fmt.Errorf("expected a checked hash and at most five matching sources")
 	}
 	trackers, seeds := []string{}, []string{}
+	seenTrackers := make(map[string]struct{}, maxMergedTrackers)
+	seenSeeds := make(map[string]struct{}, maxMergedWebSeeds)
 	tiers := [][]string{}
 	displayName := ""
-	add := func(dest *[]string, raw string, tracker bool) {
+	add := func(dest *[]string, seen map[string]struct{}, limit int, raw string, tracker bool) {
+		if len(*dest) >= limit || hasControlChar(raw) {
+			return
+		}
 		u, err := url.Parse(raw)
-		if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" ||
-			strings.ContainsAny(raw, "\r\n") {
+		if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" {
 			return
 		}
 		if u.Scheme != "https" && u.Scheme != "http" && !(tracker && u.Scheme == "udp") {
 			return
 		}
-		for _, prior := range *dest {
-			if prior == raw {
+		if tracker && u.Scheme == "udp" {
+			port, err := strconv.Atoi(u.Port())
+			if err != nil || port < 1 || port > 65535 {
 				return
 			}
 		}
+		key := normalizedURLKey(u)
+		if _, dup := seen[key]; dup {
+			return
+		}
+		seen[key] = struct{}{}
 		*dest = append(*dest, raw)
 	}
 	addTier := func(urls []string) {
 		start := len(trackers)
 		for _, tracker := range urls {
-			add(&trackers, tracker, true)
+			add(&trackers, seenTrackers, maxMergedTrackers, tracker, true)
 		}
 		if len(trackers) > start {
 			tiers = append(tiers, append([]string(nil), trackers[start:]...))
@@ -66,6 +96,9 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 	for i, raw := range request.Torrents {
 		if len(raw) > 2<<20 {
 			return fmt.Errorf("torrent metadata exceeds 2 MiB")
+		}
+		if err := bencodeguard.Validate(raw, bencodeguard.DefaultOptions()); err != nil {
+			return fmt.Errorf("invalid torrent metadata bencode: %w", err)
 		}
 		mi, err := metainfo.Load(bytes.NewReader(raw))
 		if err != nil {
@@ -81,7 +114,7 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 				return err
 			}
 			legacy := []string{}
-			add(&legacy, mi.Announce, true)
+			add(&legacy, make(map[string]struct{}, 1), 1, mi.Announce, true)
 			if len(legacy) == 0 {
 				delete(outer, "announce")
 			}
@@ -96,7 +129,7 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 			addTier([]string{mi.Announce})
 		}
 		for _, seed := range mi.UrlList {
-			add(&seeds, seed, false)
+			add(&seeds, seenSeeds, maxMergedWebSeeds, seed, false)
 		}
 	}
 	for _, raw := range request.Magnets {
@@ -111,7 +144,7 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 			addTier([]string{tracker})
 		}
 		for _, seed := range m.WebSeeds {
-			add(&seeds, seed, false)
+			add(&seeds, seenSeeds, maxMergedWebSeeds, seed, false)
 		}
 	}
 	if len(request.Torrents) == 0 {
@@ -126,14 +159,30 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 	delete(outer, "url-list")
 	if len(trackers) > 0 {
 		if _, present := outer["announce"]; !present {
-			outer["announce"], _ = bencode.Marshal(trackers[0])
+			encoded, err := bencode.Marshal(trackers[0])
+			if err != nil {
+				return err
+			}
+			outer["announce"] = encoded
 		}
-		outer["announce-list"], _ = bencode.Marshal(tiers)
+		encoded, err := bencode.Marshal(tiers)
+		if err != nil {
+			return err
+		}
+		outer["announce-list"] = encoded
 	} else if _, present := outer["announce-list"]; present {
-		outer["announce-list"], _ = bencode.Marshal([][]string{})
+		encoded, err := bencode.Marshal([][]string{})
+		if err != nil {
+			return err
+		}
+		outer["announce-list"] = encoded
 	}
 	if len(seeds) > 0 {
-		outer["url-list"], _ = bencode.Marshal(seeds)
+		encoded, err := bencode.Marshal(seeds)
+		if err != nil {
+			return err
+		}
+		outer["url-list"] = encoded
 	}
 	return bencode.NewEncoder(out).Encode(outer)
 }

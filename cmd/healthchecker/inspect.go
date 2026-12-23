@@ -1,22 +1,35 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha1"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/anacrolix/torrent/metainfo"
-	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
-	"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"
-	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
+
+	"github.com/anacrolix/torrent/bencode"
+	"github.com/anacrolix/torrent/metainfo"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/bencodeguard"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/cacheutil"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
 )
 
 var errDiscovery = errors.New("DHT lookup")
-var errPrivateTorrent = errors.New("private torrent excluded")
+var errPrivateTorrent = peercheck.ErrPrivateTorrent
+
+var (
+	defaultInspectTimeout = 12 * time.Second
+	defaultDHTTimeout     = 8 * time.Second
+	defaultPostDHTTail    = 4 * time.Second
+)
 
 type inspectInput struct {
 	Magnet                         string        `json:"magnet"`
@@ -30,7 +43,7 @@ type inspection struct {
 	meta           peercheck.Metadata
 	size           int64
 	pieces         int
-	seed           string
+	seeds          []string
 	sample         peercheck.Report
 	result         discovery.Result
 	routingNodes   *int
@@ -76,7 +89,7 @@ func (s *inspection) report() map[string]any {
 	return report
 }
 func (s *inspection) verify(ctx context.Context) peercheck.Trial {
-	return s.sample.VerifyWithWebSeed(ctx, s.parsed.InfoHash, s.meta, s.seed)
+	return s.sample.VerifyWithWebSeeds(ctx, s.parsed.InfoHash, s.meta, s.seeds)
 }
 
 func (s *inspection) applyTorrent(mi *metainfo.MetaInfo, info metainfo.Info) {
@@ -85,7 +98,12 @@ func (s *inspection) applyTorrent(mi *metainfo.MetaInfo, info metainfo.Info) {
 	s.meta = peercheck.Metadata{Total: info.TotalLength(), PieceLength: info.PieceLength, Hashes: info.Pieces}
 	s.pieces, s.size = len(info.Pieces)/20, info.TotalLength()
 	if len(info.Files) == 0 {
-		s.seed = peercheck.SingleFileSeed(append(mi.UrlList, s.parsed.WebSeeds...), info.BestName())
+		combined := make([]string, 0, len(mi.UrlList)+len(s.parsed.WebSeeds))
+		combined = append(combined, mi.UrlList...)
+		combined = append(combined, s.parsed.WebSeeds...)
+		s.seeds = peercheck.SingleFileSeeds(combined, info.BestName(), 3)
+	} else {
+		s.seeds = nil
 	}
 	s.parsed.InfoHash = mi.HashInfoBytes()
 	if s.parsed.DisplayName == "" {
@@ -127,9 +145,9 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 	metadataPath := input.Torrent
 	fromCache := false
 	if metadataPath == "" && input.Magnet != "" && !input.Identify && (input.Session || input.Check || input.JSON) {
-		if executable, err := os.Executable(); err == nil {
-			cached := filepath.Join(filepath.Dir(executable), ".metadata-cache", fmt.Sprintf("%x.torrent", parsed.InfoHash))
-			if stat, err := os.Stat(cached); err == nil && stat.Mode().IsRegular() && stat.Size() <= 2<<20 {
+		if dir, err := cacheutil.MetadataDir(); err == nil {
+			cached := filepath.Join(dir, fmt.Sprintf("%x.torrent", parsed.InfoHash))
+			if stat, err := os.Lstat(cached); err == nil && stat.Mode()&os.ModeSymlink == 0 && stat.Mode().IsRegular() && stat.Size() <= 2<<20 {
 				metadataPath = cached
 				fromCache = true
 			}
@@ -137,7 +155,7 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 	}
 	if metadataPath != "" {
 		mi, info, err := loadPublicTorrent(metadataPath, expected)
-		if err != nil && (!fromCache || errors.Is(err, errPrivateTorrent)) {
+		if err != nil && (!fromCache || errors.Is(err, peercheck.ErrPrivateTorrent)) {
 			return nil, err
 		}
 		if err == nil {
@@ -149,78 +167,150 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 		}
 	}
 	parsed = state.parsed
-	meta, size, pieces, seed := state.meta, state.size, state.pieces, state.seed
+	meta, size, pieces, seeds := state.meta, state.size, state.pieces, state.seeds
 	if input.Identify {
 		return state, nil
 	}
-	options := discovery.Options{Timeout: input.Timeout, MaxPeers: input.MaxPeers}
+	inspectCtx, cancelInspect := context.WithTimeout(ctx, defaultInspectTimeout)
+	defer cancelInspect()
+	dhtTimeout := input.Timeout
+	if dhtTimeout <= 0 || dhtTimeout > defaultDHTTimeout {
+		dhtTimeout = defaultDHTTimeout
+	}
+	options := discovery.Options{Timeout: dhtTimeout, MaxPeers: input.MaxPeers}
+	lookupCtx, cancelLookup := context.WithTimeout(inspectCtx, dhtTimeout)
+	defer cancelLookup()
 	var incoming chan discovery.Peer
 	var sampled chan peercheck.Report
+	var stopSample context.CancelFunc
 	var metadataIncoming chan discovery.Peer
-	var metadataFetched chan peercheck.InfoResult
+	var metadataDone chan struct{}
+	var metaResult peercheck.InfoResult
 	var stopMetadata context.CancelFunc
+	var privateRejected atomic.Bool
 	// Magnets needing metadata keep the metadata-then-bitfield path, since the
 	// piece count is required to validate bitfields correctly.
 	if pieces > 0 || (!input.Session && (input.Check || input.JSON)) {
 		incoming = make(chan discovery.Peer, 256)
 		sampled = make(chan peercheck.Report, 1)
-		go func() { sampled <- peercheck.SampleStream(ctx, parsed.InfoHash, incoming, pieces) }()
+		var sampleCtx context.Context
+		sampleCtx, stopSample = context.WithCancel(inspectCtx)
+		defer stopSample()
+		go func() { sampled <- peercheck.SampleStream(sampleCtx, parsed.InfoHash, incoming, pieces) }()
 	}
 	if input.Session && input.Torrent == "" {
 		metadataIncoming = make(chan discovery.Peer, 256)
-		metadataFetched = make(chan peercheck.InfoResult, 1)
+		metadataDone = make(chan struct{})
 		var metadataCtx context.Context
-		metadataCtx, stopMetadata = context.WithCancel(ctx)
+		metadataCtx, stopMetadata = context.WithCancel(inspectCtx)
 		defer stopMetadata()
-		go func() { metadataFetched <- fetch(metadataCtx, parsed.InfoHash, metadataIncoming) }()
+		go func() {
+			defer close(metadataDone)
+			res := fetch(metadataCtx, parsed.InfoHash, metadataIncoming)
+			metaResult = res
+			if errors.Is(res.Err, peercheck.ErrPrivateTorrent) {
+				privateRejected.Store(true)
+				cancelLookup()
+			}
+		}()
 	}
 	if incoming != nil || metadataIncoming != nil {
 		options.OnPeer = func(p discovery.Peer) {
 			if incoming != nil {
-				incoming <- p
+				select {
+				case incoming <- p:
+				default:
+				}
 			}
 			if metadataIncoming != nil {
-				metadataIncoming <- p
+				select {
+				case metadataIncoming <- p:
+				default:
+				}
 			}
 		}
 	}
-	result, err := lookup(ctx, parsed.InfoHash, options)
+	result, err := lookup(lookupCtx, parsed.InfoHash, options)
 	if incoming != nil {
 		close(incoming)
 	}
 	if metadataIncoming != nil {
 		close(metadataIncoming)
 	}
-	if err != nil && (!input.Session || seed == "" || ctx.Err() != nil) {
-		if sampled != nil {
-			<-sampled
+	tailCtx, cancelTail := context.WithTimeout(inspectCtx, defaultPostDHTTail)
+	defer cancelTail()
+	if stopMetadata != nil {
+		stopTailMeta := context.AfterFunc(tailCtx, stopMetadata)
+		defer stopTailMeta()
+	}
+	if stopSample != nil {
+		stopTailSample := context.AfterFunc(tailCtx, stopSample)
+		defer stopTailSample()
+	}
+	if err != nil {
+		if metadataDone != nil {
+			if !privateRejected.Load() {
+				stopMetadata()
+			}
+			<-metadataDone
+			if errors.Is(metaResult.Err, peercheck.ErrPrivateTorrent) {
+				if stopSample != nil {
+					stopSample()
+				}
+				if sampled != nil {
+					<-sampled
+				}
+				return nil, metaResult.Err
+			}
 		}
-		if metadataFetched != nil {
-			stopMetadata()
-			<-metadataFetched
+		if !input.Session || len(seeds) == 0 || inspectCtx.Err() != nil {
+			if stopSample != nil {
+				stopSample()
+			}
+			if sampled != nil {
+				<-sampled
+			}
+			return nil, fmt.Errorf("%w: %w", errDiscovery, err)
 		}
-		return nil, fmt.Errorf("%w: %w", errDiscovery, err)
 	}
 
 	if input.Session && input.Torrent == "" {
-		result := <-metadataFetched
-		if result.Err != nil {
-			return nil, result.Err
+		<-metadataDone
+		if metaResult.Err != nil {
+			if errors.Is(metaResult.Err, context.Canceled) && errors.Is(tailCtx.Err(), context.DeadlineExceeded) {
+				return nil, tailCtx.Err()
+			}
+			return nil, metaResult.Err
 		}
-		raw := result.Bytes
-		info, validationErr := peercheck.PublicInfo(raw)
-		if raw != nil && validationErr == nil {
-			candidate := peercheck.Metadata{Total: info.TotalLength(), PieceLength: info.PieceLength, Hashes: info.Pieces}
-			if candidate.Valid() {
-				state.metadataSource = "peer"
-				state.metadataName = info.BestName()
-				state.files, state.fileCount = describeFiles(info)
-				if len(info.Files) == 0 {
-					seed = peercheck.SingleFileSeed(parsed.WebSeeds, info.BestName())
+		raw := metaResult.Bytes
+		if len(raw) > 0 && sha1.Sum(raw) == parsed.InfoHash && bencodeguard.Validate(raw, bencodeguard.DefaultOptions()) == nil {
+			info, validationErr := peercheck.PublicInfo(raw)
+			if errors.Is(validationErr, peercheck.ErrPrivateTorrent) {
+				return nil, peercheck.ErrPrivateTorrent
+			}
+			if validationErr == nil {
+				candidate := peercheck.Metadata{Total: info.TotalLength(), PieceLength: info.PieceLength, Hashes: info.Pieces}
+				if candidate.Valid() {
+					state.metadataSource = "peer"
+					state.metadataName = info.BestName()
+					state.files, state.fileCount = describeFiles(info)
+					if len(info.Files) == 0 {
+						seeds = peercheck.SingleFileSeeds(parsed.WebSeeds, info.BestName(), 3)
+					} else {
+						seeds = nil
+					}
+					meta = candidate
+					pieces = len(meta.Hashes) / 20
+					size = meta.Total
+					if encoded, err := bencode.Marshal(map[string]any{"info": bencode.Bytes(raw)}); err == nil {
+						if dir, err := cacheutil.MetadataDir(); err == nil {
+							target := filepath.Join(dir, fmt.Sprintf("%x.torrent", parsed.InfoHash))
+							if cacheutil.WriteAtomic(target, encoded) == nil {
+								_ = cacheutil.EvictOld(dir, cacheutil.DefaultMetadataMaxAge, cacheutil.DefaultMetadataMaxFiles, cacheutil.DefaultMetadataMaxBytes)
+							}
+						}
+					}
 				}
-				meta = candidate
-				pieces = len(meta.Hashes) / 20
-				size = meta.Total
 			}
 		}
 	}
@@ -232,21 +322,28 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 		if input.Session && pieces == 0 {
 			count = peercheck.PendingPieceCount
 		}
-		sample = peercheck.Sample(ctx, parsed.InfoHash, result.Peers, count)
+		sample = peercheck.Sample(tailCtx, parsed.InfoHash, result.Peers, count)
 	}
-	state.meta, state.size, state.pieces, state.seed = meta, size, pieces, seed
+	state.meta, state.size, state.pieces, state.seeds = meta, size, pieces, seeds
 	state.sample, state.result = sample, result
 	return state, nil
 }
 
 func loadPublicTorrent(path string, expected *[20]byte) (*metainfo.MetaInfo, metainfo.Info, error) {
-	mi, err := metainfo.LoadFromFile(path)
+	raw, err := cacheutil.ReadBoundedFile(path, 2<<20)
+	if err != nil {
+		return nil, metainfo.Info{}, fmt.Errorf("cannot read torrent metadata: %w", err)
+	}
+	if err := bencodeguard.Validate(raw, bencodeguard.DefaultOptions()); err != nil {
+		return nil, metainfo.Info{}, fmt.Errorf("invalid torrent metadata bencode: %w", err)
+	}
+	mi, err := metainfo.Load(bytes.NewReader(raw))
 	if err != nil || expected != nil && mi.HashInfoBytes() != *expected {
 		return nil, metainfo.Info{}, fmt.Errorf("Cannot read matching torrent metadata")
 	}
 	info, err := peercheck.PublicInfo(mi.InfoBytes)
-	if info.Private != nil && *info.Private {
-		return nil, metainfo.Info{}, errPrivateTorrent
+	if errors.Is(err, peercheck.ErrPrivateTorrent) {
+		return nil, metainfo.Info{}, peercheck.ErrPrivateTorrent
 	}
 	candidate := peercheck.Metadata{Total: info.TotalLength(), PieceLength: info.PieceLength, Hashes: info.Pieces}
 	if err != nil || !candidate.Valid() {

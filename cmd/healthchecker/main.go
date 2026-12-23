@@ -18,7 +18,7 @@ import (
 
 func main() {
 	magnetURI := flag.String("magnet", "", "BitTorrent v1 magnet URI to inspect")
-	timeout := flag.Duration("timeout", 8*time.Second, "maximum DHT lookup time (up to 30s)")
+	timeout := flag.Duration("timeout", 8*time.Second, "maximum DHT lookup time (up to 8s)")
 	maxPeers := flag.Int("max-peers", 64, "maximum peer endpoints to collect (up to 256)")
 	check := flag.Bool("check-peers", false, "sample up to eight TCP peers for four seconds")
 	metadata := flag.String("torrent", "", "matching public .torrent file for piece availability (implies -check-peers)")
@@ -39,7 +39,7 @@ func main() {
 		*magnetURI = flag.Arg(0)
 	}
 	if *magnetURI == "" && *metadata == "" && !*worker {
-		fmt.Fprintln(os.Stderr, "usage: healthchecker -magnet <magnet-uri> [-timeout 8s] [-max-peers 64]")
+		fmt.Fprintln(os.Stderr, "usage: healthchecker [-magnet <magnet-uri>] [-torrent <path>] [-timeout 8s] [-max-peers 64] [-check-peers] [-json] [-identify] [-session] [-worker] [-merge-metadata]")
 		os.Exit(2)
 	}
 
@@ -66,14 +66,19 @@ func main() {
 	}
 	parsed, pieces, sample, result := state.parsed, state.pieces, state.sample, state.result
 	if *jsonReport || *session {
-		if err := json.NewEncoder(os.Stdout).Encode(state.report()); err != nil {
+		enc := json.NewEncoder(os.Stdout)
+		if err := enc.Encode(state.report()); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		if *session {
 			input := bufio.NewScanner(os.Stdin)
 			for input.Scan() {
 				if input.Text() == "verify" {
-					json.NewEncoder(os.Stdout).Encode(state.verify(ctx))
+					if err := enc.Encode(state.verify(ctx)); err != nil {
+						fmt.Fprintln(os.Stderr, err)
+						os.Exit(1)
+					}
 					break
 				}
 				var req workerRequest
@@ -81,10 +86,20 @@ func main() {
 					break
 				}
 				if err := state.attachTorrent(req.Torrent); err != nil {
-					json.NewEncoder(os.Stdout).Encode(map[string]string{"error": err.Error()})
+					if err := enc.Encode(map[string]string{"error": err.Error()}); err != nil {
+						fmt.Fprintln(os.Stderr, err)
+						os.Exit(1)
+					}
 				} else {
-					json.NewEncoder(os.Stdout).Encode(state.report())
+					if err := enc.Encode(state.report()); err != nil {
+						fmt.Fprintln(os.Stderr, err)
+						os.Exit(1)
+					}
 				}
+			}
+			if err := input.Err(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
 			}
 		}
 		return

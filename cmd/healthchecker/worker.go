@@ -9,9 +9,18 @@ import (
 	"sync"
 
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
+)
+
+var (
+	loadPublicTorrentFn = loadPublicTorrent
+	verifyInspection    = func(s *inspection, ctx context.Context) peercheck.Trial {
+		return s.verify(ctx)
+	}
 )
 
 type workerRequest struct {
+	V       int    `json:"v,omitempty"`
 	ID      int    `json:"id"`
 	Action  string `json:"action"`
 	Sample  int    `json:"sample"`
@@ -48,12 +57,13 @@ func serveWorker(parent context.Context, in io.Reader, out io.Writer, check func
 	var workers sync.WaitGroup
 	jobs := make(map[int]*workerSample)
 	trials := 0
+	activeTrials := 0
 	slots := make(chan struct{}, 3)
 	encoder := json.NewEncoder(out)
 	send := func(id int, key string, value any) {
 		writeMu.Lock()
 		defer writeMu.Unlock()
-		if encoder.Encode(map[string]any{"id": id, key: value}) != nil {
+		if encoder.Encode(map[string]any{"v": 1, "id": id, key: value}) != nil {
 			cancel()
 		}
 	}
@@ -61,54 +71,78 @@ func serveWorker(parent context.Context, in io.Reader, out io.Writer, check func
 	scanner.Buffer(make([]byte, 4096), 64<<10)
 	for scanner.Scan() {
 		var req workerRequest
-		if err := json.Unmarshal(scanner.Bytes(), &req); err != nil || req.ID <= 0 {
+		if err := json.Unmarshal(scanner.Bytes(), &req); err != nil {
+			req.ID = 0
 			send(req.ID, "error", "Invalid worker request")
+			continue
+		}
+		if req.V != 0 && req.V != 1 {
+			send(req.ID, "error", fmt.Sprintf("Unsupported protocol version %d", req.V))
+			continue
+		}
+		if req.ID <= 0 {
+			send(req.ID, "error", "Invalid worker request")
+			continue
+		}
+		if req.Action == "identify" {
+			state, err := inspect(ctx, inspectInput{Magnet: req.Magnet, Torrent: req.Torrent, Identify: true}, nil)
+			if err != nil {
+				send(req.ID, "error", err.Error())
+				continue
+			}
+			send(req.ID, "hash", fmt.Sprintf("%x", state.parsed.InfoHash[:]))
 			continue
 		}
 		mu.Lock()
 		switch req.Action {
 		case "sample":
-			if jobs[req.ID] != nil || len(jobs) >= 5 {
+			if jobs[req.ID] != nil {
+				mu.Unlock()
+				send(req.ID, "error", "Duplicate sample ID")
+				continue
+			}
+			if len(jobs) >= 5 {
 				mu.Unlock()
 				send(req.ID, "error", "Comparison already has five samples")
 				continue
 			}
-			if len(jobs) == 0 {
+			if len(jobs) == 0 && activeTrials == 0 {
 				trials = 0
 			}
+			reqID, reqMagnet, reqTorrent := req.ID, req.Magnet, req.Torrent
 			jobCtx, jobCancel := context.WithCancel(ctx)
 			job := &workerSample{ctx: jobCtx, cancel: jobCancel}
-			jobs[req.ID] = job
+			jobs[reqID] = job
 			workers.Add(1)
 			go func() {
 				defer workers.Done()
 				select {
 				case slots <- struct{}{}:
 				case <-jobCtx.Done():
-					send(req.ID, "error", "Sample cancelled")
+					send(reqID, "error", "Sample cancelled")
 					return
 				}
 				defer func() { <-slots }()
-				state, err := check(jobCtx, inspectInput{Magnet: req.Magnet, Torrent: req.Torrent, Session: true, JSON: true})
+				state, err := check(jobCtx, inspectInput{Magnet: reqMagnet, Torrent: reqTorrent, Session: true, JSON: true})
 				var report map[string]any
 				mu.Lock()
 				if err != nil {
-					if jobs[req.ID] == job {
-						delete(jobs, req.ID)
+					if jobs[reqID] == job {
+						delete(jobs, reqID)
 					}
 					job.cancel()
 				} else {
 					report = state.report()
-					if jobs[req.ID] == job {
+					if jobs[reqID] == job {
 						job.state = state
 					}
 				}
 				mu.Unlock()
 				if err != nil {
-					send(req.ID, "error", err.Error())
+					send(reqID, "error", err.Error())
 					return
 				}
-				send(req.ID, "report", report)
+				send(reqID, "report", report)
 			}()
 		case "metadata":
 			job := jobs[req.Sample]
@@ -117,15 +151,29 @@ func serveWorker(parent context.Context, in io.Reader, out io.Writer, check func
 				send(req.ID, "error", "Sample unavailable for metadata")
 				continue
 			}
-			err := job.state.attachTorrent(req.Torrent)
-			if err != nil {
-				mu.Unlock()
-				send(req.ID, "error", err.Error())
-				continue
-			}
-			report := job.state.report()
+			expected := job.state.parsed.InfoHash
+			reqID, sampleID, torrentPath := req.ID, req.Sample, req.Torrent
+			workers.Add(1)
 			mu.Unlock()
-			send(req.ID, "report", report)
+			go func() {
+				defer workers.Done()
+				mi, info, err := loadPublicTorrentFn(torrentPath, &expected)
+				if err != nil {
+					send(reqID, "error", err.Error())
+					return
+				}
+				mu.Lock()
+				current := jobs[sampleID]
+				if current != job || job.state == nil || job.used {
+					mu.Unlock()
+					send(reqID, "error", "Sample unavailable for metadata")
+					return
+				}
+				job.state.applyTorrent(mi, info)
+				report := job.state.report()
+				mu.Unlock()
+				send(reqID, "report", report)
+			}()
 			continue
 		case "verify":
 			job := jobs[req.Sample]
@@ -141,8 +189,25 @@ func serveWorker(parent context.Context, in io.Reader, out io.Writer, check func
 			}
 			job.used = true
 			trials++
+			activeTrials++
+			reqID, jobState, jobCtx := req.ID, job.state, job.ctx
 			workers.Add(1)
-			go func() { defer workers.Done(); send(req.ID, "trial", job.state.verify(job.ctx)) }()
+			go func() {
+				defer workers.Done()
+				decremented := false
+				releaseTrial := func() {
+					mu.Lock()
+					if !decremented {
+						decremented = true
+						activeTrials--
+					}
+					mu.Unlock()
+				}
+				defer releaseTrial()
+				trial := verifyInspection(jobState, jobCtx)
+				releaseTrial()
+				send(reqID, "trial", trial)
+			}()
 		case "drop":
 			if job := jobs[req.Sample]; job != nil {
 				job.cancel()

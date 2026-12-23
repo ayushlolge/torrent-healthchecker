@@ -6,12 +6,17 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/anacrolix/torrent/metainfo"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
 )
 
 func TestWorkerRoutesConcurrentRepliesAndEnforcesOneTrial(t *testing.T) {
@@ -19,6 +24,8 @@ func TestWorkerRoutesConcurrentRepliesAndEnforcesOneTrial(t *testing.T) {
 	outputR, outputW := io.Pipe()
 	done := make(chan error, 1)
 	var active, peak atomic.Int32
+	entered := make(chan struct{}, 5)
+	release := make(chan struct{})
 	check := func(ctx context.Context, _ inspectInput) (*inspection, error) {
 		n := active.Add(1)
 		for old := peak.Load(); n > old; old = peak.Load() {
@@ -27,8 +34,9 @@ func TestWorkerRoutesConcurrentRepliesAndEnforcesOneTrial(t *testing.T) {
 			}
 		}
 		defer active.Add(-1)
+		entered <- struct{}{}
 		select {
-		case <-time.After(20 * time.Millisecond):
+		case <-release:
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
@@ -49,6 +57,9 @@ func TestWorkerRoutesConcurrentRepliesAndEnforcesOneTrial(t *testing.T) {
 	read := func() map[string]any {
 		select {
 		case v := <-responses:
+			if v["v"] != float64(1) {
+				t.Fatalf("expected protocol v=1, got %v", v)
+			}
 			return v
 		case <-time.After(time.Second):
 			t.Fatal("worker did not respond")
@@ -58,6 +69,22 @@ func TestWorkerRoutesConcurrentRepliesAndEnforcesOneTrial(t *testing.T) {
 	for i := 1; i <= 5; i++ {
 		encoder.Encode(workerRequest{ID: i, Action: "sample", Magnet: "fixture"})
 	}
+	for range 3 {
+		select {
+		case <-entered:
+		case <-time.After(time.Second):
+			t.Fatal("expected 3 concurrent samples to enter check")
+		}
+	}
+	if active.Load() != 3 {
+		t.Fatalf("expected 3 active samples at barrier, got %d", active.Load())
+	}
+	select {
+	case <-entered:
+		t.Fatal("fourth sample entered before slot released")
+	default:
+	}
+	close(release)
 	seen := make(map[int]bool)
 	for range 5 {
 		v := read()
@@ -175,4 +202,289 @@ func TestWorkerAttachesLateMetadataToOriginalSample(t *testing.T) {
 	if err := <-done; err != nil || discoveries.Load() != 1 {
 		t.Fatal(err, discoveries.Load())
 	}
+}
+
+func runWorkerSession(t *testing.T, lines []string, check func(context.Context, inspectInput) (*inspection, error)) []map[string]any {
+	t.Helper()
+	var out bytes.Buffer
+	in := strings.NewReader(strings.Join(lines, "\n") + "\n")
+	if err := serveWorker(context.Background(), in, &out, check); err != nil {
+		t.Fatal(err)
+	}
+	var replies []map[string]any
+	scanner := bufio.NewScanner(&out)
+	for scanner.Scan() {
+		var v map[string]any
+		if err := json.Unmarshal(scanner.Bytes(), &v); err != nil {
+			t.Fatal(err)
+		}
+		replies = append(replies, v)
+	}
+	return replies
+}
+
+func TestWorkerIdentifyReturnsVersionAndHashWithoutNetwork(t *testing.T) {
+	raw := []byte("d6:lengthi4e4:name4:test12:piece lengthi4e6:pieces20:12345678901234567890e")
+	wantHash := fmt.Sprintf("%x", sha1.Sum(raw))
+	torrentPath := filepath.Join(t.TempDir(), "sample.torrent")
+	if err := os.WriteFile(torrentPath, append(append([]byte("d4:info"), raw...), 'e'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	torrentReq, _ := json.Marshal(map[string]any{"v": 1, "id": 2, "action": "identify", "torrent": torrentPath})
+	replies := runWorkerSession(t, []string{
+		`{"v":1,"id":1,"action":"identify","magnet":"magnet:?xt=urn:btih:` + wantHash + `"}`,
+		string(torrentReq),
+		`{"v":1,"id":3,"action":"identify","magnet":"not-a-magnet"}`,
+	}, func(context.Context, inspectInput) (*inspection, error) {
+		t.Fatal("identify must not invoke network discovery")
+		return nil, nil
+	})
+	if len(replies) != 3 {
+		t.Fatalf("expected 3 replies, got %d: %#v", len(replies), replies)
+	}
+	for i := 0; i < 2; i++ {
+		if replies[i]["v"] != float64(1) || replies[i]["hash"] != wantHash {
+			t.Fatalf("unexpected identify reply %d: %#v", i, replies[i])
+		}
+	}
+	if replies[2]["v"] != float64(1) || replies[2]["error"] == nil {
+		t.Fatalf("expected error for invalid magnet, got %#v", replies[2])
+	}
+}
+
+func TestWorkerDuplicateSampleIDError(t *testing.T) {
+	inputR, inputW := io.Pipe()
+	outputR, outputW := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		done <- serveWorker(context.Background(), inputR, outputW, func(context.Context, inspectInput) (*inspection, error) {
+			return &inspection{}, nil
+		})
+		outputW.Close()
+	}()
+	enc := json.NewEncoder(inputW)
+	dec := json.NewDecoder(outputR)
+	if err := enc.Encode(map[string]any{"v": 1, "id": 1, "action": "sample", "magnet": "fixture"}); err != nil {
+		t.Fatal(err)
+	}
+	var first map[string]any
+	if err := dec.Decode(&first); err != nil {
+		t.Fatal(err)
+	}
+	if err := enc.Encode(map[string]any{"v": 1, "id": 1, "action": "sample", "magnet": "fixture"}); err != nil {
+		t.Fatal(err)
+	}
+	var second map[string]any
+	if err := dec.Decode(&second); err != nil {
+		t.Fatal(err)
+	}
+	inputW.Close()
+	<-done
+	outputR.Close()
+	if second["v"] != float64(1) || second["error"] != "Duplicate sample ID" {
+		t.Fatalf("expected Duplicate sample ID, got %#v", second)
+	}
+}
+
+func TestWorkerMalformedJSONEchoesZeroID(t *testing.T) {
+	replies := runWorkerSession(t, []string{
+		`{"id": 42, "action": 123}`,
+	}, func(context.Context, inspectInput) (*inspection, error) {
+		return &inspection{}, nil
+	})
+	if len(replies) != 1 {
+		t.Fatalf("expected 1 reply, got %#v", replies)
+	}
+	if replies[0]["v"] != float64(1) || replies[0]["id"] != float64(0) || replies[0]["error"] == nil {
+		t.Fatalf("expected v=1, id=0, error; got %#v", replies[0])
+	}
+}
+
+func TestWorkerRejectsUnsupportedVersion(t *testing.T) {
+	replies := runWorkerSession(t, []string{
+		`{"v": 99, "id": 7, "action": "identify", "magnet": "magnet:?xt=urn:btih:0123456789012345678901234567890123456789"}`,
+	}, func(context.Context, inspectInput) (*inspection, error) {
+		t.Fatal("unsupported version must not run check")
+		return nil, nil
+	})
+	if len(replies) != 1 {
+		t.Fatalf("expected 1 reply, got %#v", replies)
+	}
+	if replies[0]["v"] != float64(1) || replies[0]["id"] != float64(7) || replies[0]["error"] == nil {
+		t.Fatalf("expected v=1, id=7, error; got %#v", replies[0])
+	}
+}
+
+func TestWorkerDoesNotResetTrialsWhileVerifyActiveAfterDrop(t *testing.T) {
+	origVerify := verifyInspection
+	t.Cleanup(func() { verifyInspection = origVerify })
+
+	verifyEntered := make(chan struct{}, 2)
+	verifyRelease := make(chan struct{})
+	var firstVerify atomic.Bool
+	firstVerify.Store(true)
+	verifyInspection = func(_ *inspection, _ context.Context) peercheck.Trial {
+		if firstVerify.Swap(false) {
+			verifyEntered <- struct{}{}
+			<-verifyRelease
+		}
+		return peercheck.Trial{Status: "inconclusive"}
+	}
+
+	inputR, inputW := io.Pipe()
+	outputR, outputW := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		done <- serveWorker(context.Background(), inputR, outputW, func(context.Context, inspectInput) (*inspection, error) {
+			return &inspection{}, nil
+		})
+		outputW.Close()
+	}()
+	enc := json.NewEncoder(inputW)
+	replies := make(chan map[string]any, 16)
+	go func() {
+		sc := bufio.NewScanner(outputR)
+		for sc.Scan() {
+			var v map[string]any
+			_ = json.Unmarshal(sc.Bytes(), &v)
+			replies <- v
+		}
+		close(replies)
+	}()
+	read := func() map[string]any {
+		t.Helper()
+		select {
+		case v := <-replies:
+			return v
+		case <-time.After(time.Second):
+			t.Fatal("timed out waiting for worker reply")
+			return nil
+		}
+	}
+
+	enc.Encode(workerRequest{ID: 1, Action: "sample", Magnet: "a"})
+	enc.Encode(workerRequest{ID: 2, Action: "sample", Magnet: "b"})
+	read()
+	read()
+
+	enc.Encode(workerRequest{ID: 3, Action: "verify", Sample: 1})
+	select {
+	case <-verifyEntered:
+	case <-time.After(time.Second):
+		t.Fatal("verify #1 did not start")
+	}
+
+	enc.Encode(workerRequest{ID: 4, Action: "drop", Sample: 1})
+	read()
+	enc.Encode(workerRequest{ID: 5, Action: "drop", Sample: 2})
+	read()
+
+	// New comparison starts while verify #1 is still in flight: trials must remain 1!
+	enc.Encode(workerRequest{ID: 6, Action: "sample", Magnet: "c"})
+	read()
+	enc.Encode(workerRequest{ID: 7, Action: "sample", Magnet: "d"})
+	read()
+
+	close(verifyRelease)
+	if v := read(); v["id"] != float64(3) || v["trial"] == nil {
+		t.Fatalf("expected trial #1 reply, got %#v", v)
+	}
+
+	enc.Encode(workerRequest{ID: 8, Action: "verify", Sample: 6})
+	if v := read(); v["id"] != float64(8) || v["trial"] == nil {
+		t.Fatalf("expected trial #2 reply, got %#v", v)
+	}
+
+	enc.Encode(workerRequest{ID: 9, Action: "verify", Sample: 7})
+	if v := read(); v["id"] != float64(9) || v["error"] != "Comparison already used its two verification attempts" {
+		t.Fatalf("trials was reset while verify was active! got %#v", v)
+	}
+
+	inputW.Close()
+	<-done
+	outputR.Close()
+}
+
+func TestWorkerAttachTorrentDoesNotBlockConcurrentDrop(t *testing.T) {
+	origLoad := loadPublicTorrentFn
+	t.Cleanup(func() { loadPublicTorrentFn = origLoad })
+
+	loadEntered := make(chan struct{})
+	loadRelease := make(chan struct{})
+	loadPublicTorrentFn = func(path string, expected *[20]byte) (*metainfo.MetaInfo, metainfo.Info, error) {
+		close(loadEntered)
+		<-loadRelease
+		return &metainfo.MetaInfo{}, metainfo.Info{}, nil
+	}
+
+	inputR, inputW := io.Pipe()
+	outputR, outputW := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		done <- serveWorker(context.Background(), inputR, outputW, func(context.Context, inspectInput) (*inspection, error) {
+			return &inspection{}, nil
+		})
+		outputW.Close()
+	}()
+	enc := json.NewEncoder(inputW)
+	replies := make(chan map[string]any, 10)
+	go func() {
+		sc := bufio.NewScanner(outputR)
+		for sc.Scan() {
+			var v map[string]any
+			_ = json.Unmarshal(sc.Bytes(), &v)
+			replies <- v
+		}
+		close(replies)
+	}()
+	read := func() map[string]any {
+		t.Helper()
+		select {
+		case v := <-replies:
+			return v
+		case <-time.After(500 * time.Millisecond):
+			close(loadRelease)
+			t.Fatal("worker blocked on concurrent drop while loading metadata")
+			return nil
+		}
+	}
+
+	enc.Encode(workerRequest{ID: 1, Action: "sample", Magnet: "a"})
+	read()
+
+	enc.Encode(workerRequest{ID: 2, Action: "metadata", Sample: 1, Torrent: "dummy.torrent"})
+	select {
+	case <-loadEntered:
+	case <-time.After(time.Second):
+		t.Fatal("loadPublicTorrentFn was not called")
+	}
+
+	dropSent := make(chan error, 1)
+	go func() {
+		dropSent <- enc.Encode(workerRequest{ID: 3, Action: "drop", Sample: 1})
+	}()
+	select {
+	case err := <-dropSent:
+		if err != nil {
+			close(loadRelease)
+			t.Fatal(err)
+		}
+	case <-time.After(500 * time.Millisecond):
+		close(loadRelease)
+		t.Fatal("worker blocked on reading drop while loading metadata")
+	}
+	dropReply := read()
+	if dropReply["id"] != float64(3) || dropReply["dropped"] != true {
+		close(loadRelease)
+		t.Fatalf("expected dropped reply before metadata finished, got %#v", dropReply)
+	}
+	close(loadRelease)
+	metaReply := read()
+	if metaReply["id"] != float64(2) || metaReply["error"] != "Sample unavailable for metadata" {
+		t.Fatalf("expected stale metadata to be rejected after drop, got %#v", metaReply)
+	}
+
+	inputW.Close()
+	<-done
+	outputR.Close()
 }

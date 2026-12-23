@@ -5,11 +5,15 @@ import (
 	"crypto/sha1"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"
 )
 
 func TestMergePreservesPrimaryAndSecondaryTiers(t *testing.T) {
@@ -80,5 +84,187 @@ func TestMergePreservesRawInfoAndCombinesValidatedSources(t *testing.T) {
 				t.Fatal(mi)
 			}
 		})
+	}
+}
+
+func TestMergeDedup10kTrackersFast(t *testing.T) {
+	raw := []byte("d4:name4:test6:lengthi4e6:pieces20:1234567890123456789012:piece lengthi4ee")
+	hash := fmt.Sprintf("%x", sha1.Sum(raw))
+	dups := make([]string, 10000)
+	for i := range dups {
+		if i%2 == 0 {
+			dups[i] = "https://Example.INVALID/announce?k=1"
+		} else {
+			dups[i] = "https://example.invalid/announce?k=1"
+		}
+	}
+	torrentBytes, err := bencode.Marshal(map[string]any{
+		"info":          bencode.Bytes(raw),
+		"announce-list": [][]string{dups},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, _ := json.Marshal(map[string]any{"Hash": hash, "Torrents": [][]byte{torrentBytes}})
+	start := time.Now()
+	var out bytes.Buffer
+	if err := mergeMetadata(bytes.NewReader(req), &out); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("dedup took too long: %v", elapsed)
+	}
+	mi, err := metainfo.Load(bytes.NewReader(out.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, tier := range mi.AnnounceList {
+		count += len(tier)
+	}
+	if count != 1 {
+		t.Fatalf("expected 1 deduplicated tracker, got %d", count)
+	}
+}
+
+func TestMergeRejectsMoreThanFiveCombinedSources(t *testing.T) {
+	raw := []byte("d4:name4:test6:lengthi4e6:pieces20:1234567890123456789012:piece lengthi4ee")
+	hash := fmt.Sprintf("%x", sha1.Sum(raw))
+	torrentBytes, err := bencode.Marshal(map[string]any{"info": bencode.Bytes(raw)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mag := "magnet:?xt=urn:btih:" + hash
+	req, _ := json.Marshal(map[string]any{
+		"Hash":     hash,
+		"Torrents": [][]byte{torrentBytes, torrentBytes, torrentBytes},
+		"Magnets":  []string{mag, mag, mag},
+	})
+	var out bytes.Buffer
+	if err := mergeMetadata(bytes.NewReader(req), &out); err == nil {
+		t.Fatal("expected error for 3 torrents + 3 magnets = 6 sources")
+	}
+	if out.Len() != 0 {
+		t.Fatal("expected empty output on error")
+	}
+}
+
+func TestMergeRejectsPortlessUDPAndControlChars(t *testing.T) {
+	hash := strings.Repeat("b", 40)
+	trackers := []string{
+		"udp://tracker.example/announce",
+		"udp://tracker.example:0/announce",
+		"udp://tracker.example:65536/announce",
+		"https://a.invalid/x\x00y",
+		"https://a.invalid/x\x1fy",
+		"https://a.invalid/x\x7fy",
+		"udp://tracker.example:6969/announce",
+	}
+	seeds := []string{
+		"https://seed.invalid/a\x00b",
+		"https://seed.invalid/a\x1fb",
+		"https://seed.invalid/a\x7fb",
+		"https://seed.invalid/ok",
+	}
+	v := url.Values{"xt": {"urn:btih:" + hash}, "tr": trackers, "ws": seeds}
+	req, _ := json.Marshal(map[string]any{"Hash": hash, "Magnets": []string{"magnet:?" + v.Encode()}})
+	var out bytes.Buffer
+	if err := mergeMetadata(bytes.NewReader(req), &out); err != nil {
+		t.Fatal(err)
+	}
+	m, err := magnet.Parse(out.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(m.Trackers, []string{"udp://tracker.example:6969/announce"}) {
+		t.Fatalf("unexpected trackers: %#v", m.Trackers)
+	}
+	if !reflect.DeepEqual(m.WebSeeds, []string{"https://seed.invalid/ok"}) {
+		t.Fatalf("unexpected seeds: %#v", m.WebSeeds)
+	}
+}
+
+func TestMergeCapsTrackersAndSeeds(t *testing.T) {
+	hash := strings.Repeat("c", 40)
+	trackers := make([]string, 200)
+	for i := range trackers {
+		trackers[i] = fmt.Sprintf("https://t%d.invalid/announce", i)
+	}
+	seeds := make([]string, 50)
+	for i := range seeds {
+		seeds[i] = fmt.Sprintf("https://s%d.invalid/file", i)
+	}
+	v := url.Values{"xt": {"urn:btih:" + hash}, "tr": trackers, "ws": seeds}
+	req, _ := json.Marshal(map[string]any{"Hash": hash, "Magnets": []string{"magnet:?" + v.Encode()}})
+	var out bytes.Buffer
+	if err := mergeMetadata(bytes.NewReader(req), &out); err != nil {
+		t.Fatal(err)
+	}
+	m, err := magnet.Parse(out.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Trackers) != 128 {
+		t.Fatalf("expected 128 trackers, got %d", len(m.Trackers))
+	}
+	if len(m.WebSeeds) != 32 {
+		t.Fatalf("expected 32 seeds, got %d", len(m.WebSeeds))
+	}
+}
+
+func TestMergeCapsTrackersAndSeedsInTorrent(t *testing.T) {
+	raw := []byte("d4:name4:test6:lengthi4e6:pieces20:1234567890123456789012:piece lengthi4ee")
+	hash := fmt.Sprintf("%x", sha1.Sum(raw))
+	trackers := make([]string, 200)
+	for i := range trackers {
+		trackers[i] = fmt.Sprintf("https://t%d.invalid/announce", i)
+	}
+	seeds := make([]string, 50)
+	for i := range seeds {
+		seeds[i] = fmt.Sprintf("https://s%d.invalid/file", i)
+	}
+	torrentBytes, err := bencode.Marshal(map[string]any{
+		"info":          bencode.Bytes(raw),
+		"announce-list": [][]string{trackers},
+		"url-list":      seeds,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, _ := json.Marshal(map[string]any{"Hash": hash, "Torrents": [][]byte{torrentBytes}})
+	var out bytes.Buffer
+	if err := mergeMetadata(bytes.NewReader(req), &out); err != nil {
+		t.Fatal(err)
+	}
+	mi, err := metainfo.Load(bytes.NewReader(out.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, tier := range mi.AnnounceList {
+		count += len(tier)
+	}
+	if count != 128 {
+		t.Fatalf("expected 128 trackers, got %d", count)
+	}
+	if len(mi.UrlList) != 32 {
+		t.Fatalf("expected 32 seeds, got %d", len(mi.UrlList))
+	}
+}
+
+func TestMergeRejectsDeeplyNestedOuterTorrent(t *testing.T) {
+	raw := []byte("d4:name4:test6:lengthi4e6:pieces20:1234567890123456789012:piece lengthi4ee")
+	hash := fmt.Sprintf("%x", sha1.Sum(raw))
+	nested := strings.Repeat("l", 40) + "i1e" + strings.Repeat("e", 40)
+	torrentBytes := append([]byte("d4:info"), raw...)
+	torrentBytes = append(torrentBytes, []byte("5:extra"+nested+"e")...)
+	req, _ := json.Marshal(map[string]any{"Hash": hash, "Torrents": [][]byte{torrentBytes}})
+	var out bytes.Buffer
+	err := mergeMetadata(bytes.NewReader(req), &out)
+	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "depth") {
+		t.Fatalf("expected bencode depth error for deeply nested outer torrent, got %v", err)
+	}
+	if out.Len() != 0 {
+		t.Fatal("expected empty output on rejected torrent")
 	}
 }

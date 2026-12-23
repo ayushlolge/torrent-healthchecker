@@ -51,7 +51,10 @@ func TestInstalledClientSeed(t *testing.T) {
 	}
 	var r Report
 	r.observe(nil, active, source{addr, bits}, len(info.Pieces)/20)
-	trial := r.Verify(context.Background(), mi.HashInfoBytes(), Metadata{info.TotalLength(), info.PieceLength, info.Pieces})
+	dialer := &net.Dialer{Timeout: 3 * time.Second}
+	trial := r.verify(context.Background(), mi.HashInfoBytes(), Metadata{info.TotalLength(), info.PieceLength, info.Pieces}, func(ctx context.Context, address string) (net.Conn, error) {
+		return dialer.DialContext(ctx, "tcp", address)
+	})
 	t.Logf("%s; %d requested bytes; %d received bytes; %d ms; %s", trial.Status, trial.Requested, trial.Received, trial.Milliseconds, trial.Detail)
 	if trial.Status != "piece verified" {
 		t.Fail()
