@@ -19,7 +19,7 @@ func (n *reusableNode) Discover([20]byte) (lookupStream, error) {
 	n.lookups++
 	n.mu.Unlock()
 	ch := make(chan dht.PeersValues, 1)
-	ch <- dht.PeersValues{Peers: []dht.Peer{{IP: []byte{192, 0, 2, 1}, Port: 6881}}}
+	ch <- dht.PeersValues{Peers: []dht.Peer{{IP: []byte{1, 1, 1, 1}, Port: 6881}}}
 	close(ch)
 	return &fakeStream{peers: ch}, nil
 }

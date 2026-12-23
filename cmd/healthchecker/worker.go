@@ -8,6 +8,7 @@ import (
 	"io"
 	"sync"
 
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/cacheutil"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
 )
@@ -38,7 +39,8 @@ type workerSample struct {
 // runWorker retains only a routing table and the current comparison's samples.
 // stdin EOF cancels outstanding checks and releases all sockets.
 func runWorker(parent context.Context, in io.Reader, out io.Writer) error {
-	session := discovery.NewSession()
+	cachePath, _ := cacheutil.DHTNodesPath()
+	session := discovery.NewSessionWithCache(cachePath)
 	defer session.Close()
 	return serveWorker(parent, in, out, func(ctx context.Context, input inspectInput) (*inspection, error) {
 		state, err := inspect(ctx, input, session.Discover)

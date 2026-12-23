@@ -3,6 +3,7 @@ package discovery
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -13,16 +14,30 @@ import (
 	"time"
 
 	"github.com/anacrolix/dht/v2"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/cacheutil"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/netutil"
 )
 
 const (
-	defaultTimeout    = 8 * time.Second
-	maxTimeout        = 30 * time.Second
-	defaultMaxPeers   = 64
-	maxPeers          = 256
-	maxBootstrapHosts = 8
-	maxBootstrapAddrs = 32
+	defaultTimeout       = 8 * time.Second
+	maxTimeout           = 30 * time.Second
+	defaultMaxPeers      = 64
+	maxPeers             = 256
+	maxBootstrapHosts    = 8
+	maxBootstrapAddrs    = 32
+	maxCachedNodes       = 256
+	maxStartingNodes     = 64
+	maxCacheFileBytes    = 64 << 10
+	cachedNodeTTL        = 7 * 24 * time.Hour
+	cachedNodeFutureSkew = 24 * time.Hour
+	saveNodeThreshold    = 16
 )
+
+type cachedNode struct {
+	IP       string `json:"ip"`
+	Port     int    `json:"port"`
+	SeenUnix int64  `json:"seen_unix"`
+}
 
 // Options bounds one DHT lookup. Zero values use the documented defaults.
 type Options struct {
@@ -70,6 +85,10 @@ type dhtNode interface {
 	Close()
 }
 
+type nodeExporter interface {
+	Nodes() []dht.Peer
+}
+
 type nodeFactory func([]dht.Addr) (dhtNode, error)
 
 type libraryNode struct{ server *dht.Server }
@@ -95,6 +114,15 @@ func (n *libraryNode) Discover(infoHash [20]byte) (lookupStream, error) {
 	return &libraryStream{traversal: traversal}, nil
 }
 
+func (n *libraryNode) Nodes() []dht.Peer {
+	infos := n.server.Nodes()
+	peers := make([]dht.Peer, 0, len(infos))
+	for _, info := range infos {
+		peers = append(peers, dht.Peer{IP: info.Addr.IP, Port: info.Addr.Port})
+	}
+	return peers
+}
+
 func (n *libraryNode) Close() { n.server.Close() }
 
 type libraryStream struct{ traversal *dht.Announce }
@@ -103,50 +131,96 @@ func (s *libraryStream) Peers() <-chan dht.PeersValues { return s.traversal.Peer
 func (s *libraryStream) NumContacted() uint32          { return s.traversal.NumContacted() }
 func (s *libraryStream) Close()                        { s.traversal.Close() }
 
-func discoverWithFactory(parent context.Context, infoHash [20]byte, options Options, factory nodeFactory) (Result, error) {
+func normalizeOptions(parent context.Context, options Options) (time.Duration, int, error) {
 	if parent == nil {
-		return Result{}, errors.New("context must not be nil")
+		return 0, 0, errors.New("context must not be nil")
 	}
 	timeout := options.Timeout
 	if timeout == 0 {
 		timeout = defaultTimeout
 	}
 	if timeout < 0 || timeout > maxTimeout {
-		return Result{}, fmt.Errorf("timeout must be between 1ns and %s", maxTimeout)
+		return 0, 0, fmt.Errorf("timeout must be between 1ns and %s", maxTimeout)
 	}
 	limit := options.MaxPeers
 	if limit == 0 {
 		limit = defaultMaxPeers
 	}
 	if limit < 1 || limit > maxPeers {
-		return Result{}, fmt.Errorf("max peers must be between 1 and %d", maxPeers)
+		return 0, 0, fmt.Errorf("max peers must be between 1 and %d", maxPeers)
+	}
+	return timeout, limit, nil
+}
+
+func resolveAndStart(parent, lookupCtx context.Context, timeout time.Duration, options Options, cachePath string, factory nodeFactory) (dhtNode, bool, error) {
+	var starting []dht.Addr
+	if len(options.BootstrapNodes) > 0 {
+		// Reserve most of the window for traversal if one bootstrap DNS lookup stalls.
+		dnsCtx, stopDNS := context.WithTimeout(lookupCtx, max(time.Nanosecond, timeout/3))
+		addrs, err := resolveBootstrapNodes(dnsCtx, options.BootstrapNodes)
+		stopDNS()
+		if err != nil {
+			if parent.Err() != nil {
+				return nil, false, parent.Err()
+			}
+			if errors.Is(err, context.DeadlineExceeded) || errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
+				return nil, true, nil
+			}
+			return nil, false, err
+		}
+		starting = addrs
+	} else {
+		var cached []dht.Addr
+		if cachePath != "" {
+			if loaded, err := loadCachedNodes(cachePath, time.Now()); err == nil {
+				cached = loaded
+			}
+		}
+		dnsCtx, stopDNS := context.WithTimeout(lookupCtx, max(time.Nanosecond, timeout/3))
+		resolved, err := resolveBootstrapNodes(dnsCtx, dht.DefaultGlobalBootstrapHostPorts)
+		stopDNS()
+		if err != nil && len(cached) == 0 {
+			if parent.Err() != nil {
+				return nil, false, parent.Err()
+			}
+			if errors.Is(err, context.DeadlineExceeded) || errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
+				return nil, true, nil
+			}
+			return nil, false, err
+		}
+		starting = mergeStartingNodes(cached, resolved)
 	}
 
+	if parent.Err() != nil {
+		return nil, false, parent.Err()
+	}
+	if errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
+		return nil, true, nil
+	}
+
+	node, err := factory(starting)
+	if err != nil {
+		return nil, false, err
+	}
+	return node, false, nil
+}
+
+func discoverWithFactory(parent context.Context, infoHash [20]byte, options Options, factory nodeFactory) (Result, error) {
+	timeout, limit, err := normalizeOptions(parent, options)
+	if err != nil {
+		return Result{}, err
+	}
 	lookupCtx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	result := Result{Peers: make([]Peer, 0)}
-	bootstrapHosts := options.BootstrapNodes
-	if len(bootstrapHosts) == 0 {
-		bootstrapHosts = dht.DefaultGlobalBootstrapHostPorts
-	}
-	// Reserve most of the window for traversal if one bootstrap DNS lookup stalls.
-	dnsCtx, stopDNS := context.WithTimeout(lookupCtx, max(time.Nanosecond, timeout/3))
-	bootstrapAddrs, err := resolveBootstrapNodes(dnsCtx, bootstrapHosts)
-	stopDNS()
-	if err != nil {
-		if parent.Err() != nil {
-			return result, parent.Err()
-		}
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
-			result.TimedOut = true
-			return result, nil
-		}
-		return result, err
-	}
 
-	node, err := factory(bootstrapAddrs)
+	node, timedOut, err := resolveAndStart(parent, lookupCtx, timeout, options, "", factory)
 	if err != nil {
 		return result, err
+	}
+	if timedOut {
+		result.TimedOut = true
+		return result, nil
 	}
 	defer node.Close()
 
@@ -172,11 +246,10 @@ func collectPeers(parent, lookupCtx context.Context, infoHash [20]byte, options 
 			}
 			result.DHTResponses++
 			for _, peer := range values.Peers {
-				if !validPeer(peer) {
+				item, key, ok := canonicalPeer(peer)
+				if !ok {
 					continue
 				}
-				item := Peer{IP: peer.IP.String(), Port: peer.Port}
-				key := item.Address()
 				if _, exists := seen[key]; exists {
 					continue
 				}
@@ -202,21 +275,36 @@ func collectPeers(parent, lookupCtx context.Context, infoHash [20]byte, options 
 	}
 }
 
+func canonicalPeer(peer dht.Peer) (Peer, string, bool) {
+	if peer.IP == nil {
+		return Peer{}, "", false
+	}
+	key, ok := netutil.ParseCanonicalPeer(peer.IP.String(), peer.Port)
+	if !ok {
+		return Peer{}, "", false
+	}
+	ap, err := netip.ParseAddrPort(key)
+	if err != nil {
+		return Peer{}, "", false
+	}
+	return Peer{IP: ap.Addr().String(), Port: int(ap.Port())}, key, true
+}
+
 func validPeer(peer dht.Peer) bool {
-	return peer.Port > 0 && peer.Port <= 65535 && peer.IP != nil && !peer.IP.IsUnspecified() && !peer.IP.IsMulticast() && (peer.IP.To4() != nil || peer.IP.To16() != nil)
+	_, _, ok := canonicalPeer(peer)
+	return ok
 }
 
 func resolveBootstrapNodes(ctx context.Context, hostPorts []string) ([]dht.Addr, error) {
 	if len(hostPorts) == 0 || len(hostPorts) > maxBootstrapHosts {
 		return nil, fmt.Errorf("bootstrap node count must be between 1 and %d", maxBootstrapHosts)
 	}
-	type lookupResult struct {
-		addresses []dht.Addr
-		err       error
+	type bootstrapTarget struct {
+		host string
+		port int
 	}
-	results := make(chan lookupResult, len(hostPorts))
-	var wg sync.WaitGroup
-	for _, hostPort := range hostPorts {
+	targets := make([]bootstrapTarget, len(hostPorts))
+	for i, hostPort := range hostPorts {
 		host, portText, err := net.SplitHostPort(hostPort)
 		if err != nil {
 			return nil, fmt.Errorf("invalid bootstrap address %q: %w", hostPort, err)
@@ -225,6 +313,16 @@ func resolveBootstrapNodes(ctx context.Context, hostPorts []string) ([]dht.Addr,
 		if err != nil || port < 1 || port > 65535 {
 			return nil, fmt.Errorf("invalid bootstrap port in %q", hostPort)
 		}
+		targets[i] = bootstrapTarget{host: host, port: port}
+	}
+
+	type lookupResult struct {
+		addresses []dht.Addr
+		err       error
+	}
+	results := make(chan lookupResult, len(targets))
+	var wg sync.WaitGroup
+	for _, target := range targets {
 		wg.Add(1)
 		go func(host string, port int) {
 			defer wg.Done()
@@ -234,7 +332,7 @@ func resolveBootstrapNodes(ctx context.Context, hostPorts []string) ([]dht.Addr,
 				resolved = append(resolved, dht.NewAddr(&net.UDPAddr{IP: net.IP(ip.AsSlice()), Port: port}))
 			}
 			results <- lookupResult{addresses: resolved, err: err}
-		}(host, port)
+		}(target.host, target.port)
 	}
 	go func() {
 		wg.Wait()
@@ -278,73 +376,256 @@ func lookupBootstrapIP(ctx context.Context, host string) ([]netip.Addr, error) {
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 }
 
+func loadCachedNodes(path string, now time.Time) ([]dht.Addr, error) {
+	if path == "" {
+		return nil, nil
+	}
+	data, err := cacheutil.ReadBoundedFile(path, maxCacheFileBytes)
+	if err != nil {
+		return nil, err
+	}
+	var entries []cachedNode
+	if err := json.Unmarshal(data, &entries); err != nil {
+		return nil, err
+	}
+
+	nowUnix := now.Unix()
+	maxAgeSec := int64(cachedNodeTTL / time.Second)
+	maxFutureSec := int64(cachedNodeFutureSkew / time.Second)
+	seen := make(map[string]struct{}, maxCachedNodes)
+	addrs := make([]dht.Addr, 0, min(len(entries), maxCachedNodes))
+	for _, entry := range entries {
+		if entry.SeenUnix <= 0 || nowUnix-entry.SeenUnix > maxAgeSec || entry.SeenUnix-nowUnix > maxFutureSec {
+			continue
+		}
+		key, ok := netutil.ParseCanonicalPeer(entry.IP, entry.Port)
+		if !ok {
+			continue
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		ap, err := netip.ParseAddrPort(key)
+		if err != nil {
+			continue
+		}
+		seen[key] = struct{}{}
+		addrs = append(addrs, dht.NewAddr(&net.UDPAddr{IP: net.IP(ap.Addr().AsSlice()), Port: int(ap.Port())}))
+		if len(addrs) >= maxCachedNodes {
+			break
+		}
+	}
+	return addrs, nil
+}
+
+func saveCachedNodes(path string, peers []dht.Peer, now time.Time) error {
+	if path == "" {
+		return nil
+	}
+	nowUnix := now.Unix()
+	seen := make(map[string]struct{}, maxCachedNodes)
+	entries := make([]cachedNode, 0, min(len(peers), maxCachedNodes))
+	for _, peer := range peers {
+		item, key, ok := canonicalPeer(peer)
+		if !ok {
+			continue
+		}
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		entries = append(entries, cachedNode{IP: item.IP, Port: item.Port, SeenUnix: nowUnix})
+		if len(entries) >= maxCachedNodes {
+			break
+		}
+	}
+	if len(entries) == 0 {
+		return nil
+	}
+	data, err := json.Marshal(entries)
+	if err != nil {
+		return err
+	}
+	if len(data) > maxCacheFileBytes {
+		return fmt.Errorf("cached DHT nodes exceed %d bytes", maxCacheFileBytes)
+	}
+	return cacheutil.WriteAtomic(path, data)
+}
+
+func mergeStartingNodes(cached, bootstrap []dht.Addr) []dht.Addr {
+	merged := make([]dht.Addr, 0, min(len(cached)+len(bootstrap), maxStartingNodes))
+	seen := make(map[string]struct{}, maxStartingNodes)
+	for _, list := range [][]dht.Addr{cached, bootstrap} {
+		for _, addr := range list {
+			if len(merged) >= maxStartingNodes {
+				return merged
+			}
+			key := addr.String()
+			if _, exists := seen[key]; exists {
+				continue
+			}
+			seen[key] = struct{}{}
+			merged = append(merged, addr)
+		}
+	}
+	return merged
+}
+
+func exportNodes(node dhtNode) []dht.Peer {
+	exporter, ok := node.(nodeExporter)
+	if !ok {
+		return nil
+	}
+	return exporter.Nodes()
+}
+
+func nodeCount(node dhtNode) int {
+	if lib, ok := node.(*libraryNode); ok {
+		return lib.server.NumNodes()
+	}
+	return 0
+}
+
 // Session keeps one routing table alive across independent, bounded lookups.
 // Each lookup still collects a fresh peer sample. Close after callers finish.
 type Session struct {
-	mu      sync.Mutex
-	node    dhtNode
-	closed  bool
-	factory nodeFactory
+	mu           sync.Mutex
+	node         dhtNode
+	closed       bool
+	initializing bool
+	initDone     chan struct{}
+	cachePath    string
+	factory      nodeFactory
 }
 
-func NewSession() *Session { return &Session{factory: newLibraryNode} }
+// NewSession creates a DHT session without persistent node caching.
+func NewSession() *Session { return NewSessionWithCache("") }
+
+// NewSessionWithCache creates a DHT session that loads and persists public
+// routing-table nodes at cachePath when non-empty.
+func NewSessionWithCache(cachePath string) *Session {
+	return &Session{cachePath: cachePath, factory: newLibraryNode}
+}
+
+func (s *Session) acquireNode(parent, lookupCtx context.Context, timeout time.Duration, options Options) (dhtNode, bool, error) {
+	for {
+		s.mu.Lock()
+		if s.closed {
+			s.mu.Unlock()
+			return nil, false, errors.New("discovery session closed")
+		}
+		if lookupCtx.Err() != nil {
+			s.mu.Unlock()
+			if parent.Err() != nil {
+				return nil, false, parent.Err()
+			}
+			if errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
+				return nil, true, nil
+			}
+			return nil, false, lookupCtx.Err()
+		}
+		if s.node != nil {
+			node := s.node
+			s.mu.Unlock()
+			return node, false, nil
+		}
+		if s.initializing {
+			wait := s.initDone
+			s.mu.Unlock()
+			select {
+			case <-wait:
+				continue
+			case <-lookupCtx.Done():
+				if parent.Err() != nil {
+					return nil, false, parent.Err()
+				}
+				if errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
+					return nil, true, nil
+				}
+				return nil, false, lookupCtx.Err()
+			}
+		}
+		s.initializing = true
+		done := make(chan struct{})
+		s.initDone = done
+		cachePath := s.cachePath
+		factory := s.factory
+		if factory == nil {
+			factory = newLibraryNode
+		}
+		s.mu.Unlock()
+
+		node, timedOut, err := resolveAndStart(parent, lookupCtx, timeout, options, cachePath, factory)
+
+		s.mu.Lock()
+		s.initializing = false
+		s.initDone = nil
+		close(done)
+		if err != nil || timedOut {
+			s.mu.Unlock()
+			return nil, timedOut, err
+		}
+		if s.closed {
+			s.mu.Unlock()
+			node.Close()
+			return nil, false, errors.New("discovery session closed")
+		}
+		s.node = node
+		s.mu.Unlock()
+		return node, false, nil
+	}
+}
 
 func (s *Session) Discover(parent context.Context, hash [20]byte, options Options) (Result, error) {
-	if parent == nil {
-		return Result{}, errors.New("context must not be nil")
-	}
-	timeout := options.Timeout
-	if timeout == 0 {
-		timeout = defaultTimeout
-	}
-	limit := options.MaxPeers
-	if limit == 0 {
-		limit = defaultMaxPeers
-	}
-	if timeout < 0 || timeout > maxTimeout || limit < 1 || limit > maxPeers {
-		return Result{}, errors.New("invalid discovery bounds")
+	timeout, limit, err := normalizeOptions(parent, options)
+	if err != nil {
+		return Result{}, err
 	}
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
-	s.mu.Lock()
-	if s.closed || ctx.Err() != nil {
+
+	node, timedOut, err := s.acquireNode(parent, ctx, timeout, options)
+	if err != nil {
+		return Result{Peers: make([]Peer, 0)}, err
+	}
+	if timedOut {
+		return Result{Peers: make([]Peer, 0), TimedOut: true}, nil
+	}
+	result, err := collectPeers(parent, ctx, hash, options, node, limit)
+	if s.cachePath != "" {
+		s.mu.Lock()
+		var snapshot []dht.Peer
+		if !s.closed && s.node == node && nodeCount(node) >= saveNodeThreshold {
+			snapshot = exportNodes(node)
+		}
 		s.mu.Unlock()
-		return Result{}, errors.New("discovery session closed or lookup cancelled")
-	}
-	if s.node == nil {
-		hosts := options.BootstrapNodes
-		if len(hosts) == 0 {
-			hosts = dht.DefaultGlobalBootstrapHostPorts
-		}
-		dnsCtx, stop := context.WithTimeout(ctx, max(time.Nanosecond, timeout/3))
-		addrs, err := resolveBootstrapNodes(dnsCtx, hosts)
-		stop()
-		if err == nil {
-			s.node, err = s.factory(addrs)
-		}
-		if err != nil {
-			s.mu.Unlock()
-			if parent.Err() != nil {
-				return Result{}, parent.Err()
-			}
-			if errors.Is(err, context.DeadlineExceeded) {
-				return Result{Peers: []Peer{}, TimedOut: true}, nil
-			}
-			return Result{}, err
+		if len(snapshot) > 0 {
+			_ = saveCachedNodes(s.cachePath, snapshot, time.Now())
 		}
 	}
-	node := s.node
-	s.mu.Unlock()
-	return collectPeers(parent, ctx, hash, options, node, limit)
+	return result, err
 }
 
 func (s *Session) Close() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	if s.closed {
+		s.mu.Unlock()
+		return
+	}
 	s.closed = true
-	if s.node != nil {
-		s.node.Close()
-		s.node = nil
+	node := s.node
+	s.node = nil
+	cachePath := s.cachePath
+	var snapshot []dht.Peer
+	if cachePath != "" && node != nil {
+		snapshot = exportNodes(node)
+	}
+	s.mu.Unlock()
+	if node != nil {
+		node.Close()
+	}
+	if len(snapshot) > 0 {
+		_ = saveCachedNodes(cachePath, snapshot, time.Now())
 	}
 }
 
@@ -352,8 +633,5 @@ func (s *Session) Close() {
 func (s *Session) NodeCount() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if node, ok := s.node.(*libraryNode); ok {
-		return node.server.NumNodes()
-	}
-	return 0
+	return nodeCount(s.node)
 }

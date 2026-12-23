@@ -45,7 +45,7 @@ func TestLibraryUDPDiscoveryDoesNotAnnounce(t *testing.T) {
 			token := "test-token"
 			body, err := bencode.Marshal(krpc.Msg{T: query.T, Y: krpc.YResponse,
 				R: &krpc.Return{ID: krpc.ID{7}, Token: &token,
-					Values: []krpc.NodeAddr{{IP: net.IPv4(192, 0, 2, 10), Port: 6881}}}})
+					Values: []krpc.NodeAddr{{IP: net.IPv4(1, 1, 1, 10), Port: 6881}}}})
 			if err != nil {
 				t.Error(err)
 				return
@@ -59,7 +59,7 @@ func TestLibraryUDPDiscoveryDoesNotAnnounce(t *testing.T) {
 	result, err := Discover(context.Background(), [20]byte{9}, Options{
 		Timeout: 2 * time.Second, MaxPeers: 2, BootstrapNodes: []string{server.LocalAddr().String()},
 	})
-	if err != nil || len(result.Peers) != 1 || result.Peers[0].Address() != "192.0.2.10:6881" || result.DHTResponses != 1 || !result.TraversalComplete {
+	if err != nil || len(result.Peers) != 1 || result.Peers[0].Address() != "1.1.1.10:6881" || result.DHTResponses != 1 || !result.TraversalComplete {
 		t.Fatalf("real UDP traversal failed: %+v, %v", result, err)
 	}
 	if requests.Load() == 0 || announces.Load() != 0 {
