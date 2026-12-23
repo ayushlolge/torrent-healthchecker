@@ -17,6 +17,7 @@ import (
 	"github.com/anacrolix/torrent/bencode"
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/scrape"
 )
 
 func TestRejectedMagnetStopsBeforePeerSampling(t *testing.T) {
@@ -361,5 +362,186 @@ func TestInspectOnPeerDoesNotBlockWhenChannelFull(t *testing.T) {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("OnPeer blocked when metadataIncoming channel filled")
+	}
+}
+
+func TestInspectOverlapsScrapeWithLookupAndKeepsSampleSeparate(t *testing.T) {
+	origScrape := scrapeFn
+	t.Cleanup(func() { scrapeFn = origScrape })
+
+	digest := sha1.Sum([]byte("data"))
+	infoBytes, err := bencode.Marshal(map[string]any{
+		"name":         "fixture.bin",
+		"length":       4,
+		"piece length": 4,
+		"pieces":       string(digest[:]),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := sha1.Sum(infoBytes)
+	torrentBytes, err := bencode.Marshal(map[string]any{
+		"info":          bencode.Bytes(infoBytes),
+		"announce":      "udp://t1.example:6969/announce",
+		"announce-list": [][]string{{"udp://t2.example:6969/announce"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "trackers.torrent")
+	if err := os.WriteFile(path, torrentBytes, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	scrapeStarted := make(chan struct{})
+	var gotTrackers []string
+	scrapeFn = func(ctx context.Context, h [20]byte, trackers []string) scrape.Result {
+		gotTrackers = append([]string(nil), trackers...)
+		close(scrapeStarted)
+		return scrape.Result{
+			Attempted:     2,
+			Responded:     1,
+			BestSeeders:   99,
+			BestLeechers:  12,
+			BestCompleted: 500,
+			Trackers: []scrape.Entry{
+				{URL: "udp://t1.example:6969/announce", Status: "ok", Seeders: 99, Leechers: 12, Completed: 500, MS: 10},
+			},
+		}
+	}
+
+	mag := fmt.Sprintf("magnet:?xt=urn:btih:%x&tr=https://mag.example/announce", hash)
+	state, err := inspect(context.Background(), inspectInput{Magnet: mag, Torrent: path, JSON: true},
+		func(ctx context.Context, h [20]byte, opts discovery.Options) (discovery.Result, error) {
+			select {
+			case <-scrapeStarted:
+			case <-time.After(2 * time.Second):
+				t.Error("scrape did not overlap concurrently with DHT lookup")
+			}
+			return discovery.Result{}, nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gotTrackers) < 3 {
+		t.Fatalf("expected magnet + torrent announce + announce-list trackers, got %v", gotTrackers)
+	}
+	report := state.report()
+	sr, ok := report["tracker_scrape"].(*scrape.Result)
+	if !ok || sr == nil || sr.BestSeeders != 99 || sr.Attempted != 2 || sr.Responded != 1 {
+		t.Fatalf("unexpected tracker_scrape in report: %#v", report["tracker_scrape"])
+	}
+	if state.sample.Active != 0 || state.sample.Maps != 0 || state.sample.Covered != 0 {
+		t.Fatalf("tracker scrape must not modify peer sample: %+v", state.sample)
+	}
+
+	// No trackers listed: report empty tracker_scrape without invoking scrapeFn.
+	scrapeFn = func(context.Context, [20]byte, []string) scrape.Result {
+		t.Fatal("scrapeFn must not be called when no trackers are listed")
+		return scrape.Result{}
+	}
+	emptyState, err := inspect(context.Background(), inspectInput{
+		Magnet: "magnet:?xt=urn:btih:0123456789012345678901234567890123456789",
+		JSON:   true,
+	}, func(context.Context, [20]byte, discovery.Options) (discovery.Result, error) {
+		return discovery.Result{}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	emptySR, ok := emptyState.report()["tracker_scrape"].(*scrape.Result)
+	if !ok || emptySR == nil || emptySR.Attempted != 0 || emptySR.Trackers == nil || len(emptySR.Trackers) != 0 {
+		t.Fatalf("expected empty tracker_scrape when no trackers listed, got %#v", emptyState.report()["tracker_scrape"])
+	}
+}
+
+func TestInspectIdentifyDoesNotScrape(t *testing.T) {
+	origScrape := scrapeFn
+	t.Cleanup(func() { scrapeFn = origScrape })
+	scrapeFn = func(context.Context, [20]byte, []string) scrape.Result {
+		t.Fatal("Identify must remain zero-network and never call scrape")
+		return scrape.Result{}
+	}
+	state, err := inspect(context.Background(), inspectInput{
+		Magnet:   "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&tr=udp://t1.example:6969/announce",
+		Identify: true,
+	}, nil)
+	if err != nil || state == nil {
+		t.Fatalf("unexpected identify result: state=%v err=%v", state, err)
+	}
+	if _, present := state.report()["tracker_scrape"]; present {
+		t.Fatal("Identify must not attach tracker_scrape")
+	}
+}
+
+func TestAttachTorrentDoesNotScrape(t *testing.T) {
+	origScrape := scrapeFn
+	t.Cleanup(func() { scrapeFn = origScrape })
+	scrapeFn = func(context.Context, [20]byte, []string) scrape.Result {
+		t.Fatal("attachTorrent must never call scrape")
+		return scrape.Result{}
+	}
+	digest := sha1.Sum([]byte("data"))
+	infoBytes, err := bencode.Marshal(map[string]any{
+		"name":         "fixture.bin",
+		"length":       4,
+		"piece length": 4,
+		"pieces":       string(digest[:]),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := sha1.Sum(infoBytes)
+	torrentBytes, err := bencode.Marshal(map[string]any{
+		"info":     bencode.Bytes(infoBytes),
+		"announce": "udp://t1.example:6969/announce",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "late.torrent")
+	if err := os.WriteFile(path, torrentBytes, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	late := new(inspection)
+	late.parsed.InfoHash = hash
+	if err := late.attachTorrent(path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPrivateTorrentCancelsScrapeEarly(t *testing.T) {
+	origScrape := scrapeFn
+	t.Cleanup(func() { scrapeFn = origScrape })
+
+	scrapeCancelled := make(chan struct{})
+	scrapeFn = func(ctx context.Context, h [20]byte, trackers []string) scrape.Result {
+		<-ctx.Done()
+		close(scrapeCancelled)
+		return scrape.Result{Trackers: []scrape.Entry{}}
+	}
+	start := time.Now()
+	state, err := inspectWithMetadata(context.Background(), inspectInput{
+		Magnet:  "magnet:?xt=urn:btih:0123456789012345678901234567890123456789&tr=udp://t1.example:6969/announce",
+		Session: true,
+	}, func(ctx context.Context, hash [20]byte, options discovery.Options) (discovery.Result, error) {
+		options.OnPeer(discovery.Peer{IP: "1.1.1.1", Port: 6881})
+		<-ctx.Done()
+		return discovery.Result{}, ctx.Err()
+	}, func(ctx context.Context, hash [20]byte, peers <-chan discovery.Peer) peercheck.InfoResult {
+		<-peers
+		return peercheck.InfoResult{Err: peercheck.ErrPrivateTorrent}
+	})
+	elapsed := time.Since(start)
+	if state != nil || !errors.Is(err, peercheck.ErrPrivateTorrent) {
+		t.Fatalf("expected ErrPrivateTorrent, got state=%v err=%v", state, err)
+	}
+	select {
+	case <-scrapeCancelled:
+	default:
+		t.Fatal("scrape context was not cancelled on ErrPrivateTorrent")
+	}
+	if elapsed > 2*time.Second {
+		t.Fatalf("ErrPrivateTorrent took too long to cancel scrape: %v", elapsed)
 	}
 }

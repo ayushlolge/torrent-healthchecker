@@ -20,10 +20,12 @@ import (
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/discovery"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/scrape"
 )
 
 var errDiscovery = errors.New("DHT lookup")
 var errPrivateTorrent = peercheck.ErrPrivateTorrent
+var scrapeFn = scrape.Scrape
 
 var (
 	defaultInspectTimeout = 12 * time.Second
@@ -46,6 +48,7 @@ type inspection struct {
 	seeds          []string
 	sample         peercheck.Report
 	result         discovery.Result
+	scrape         *scrape.Result
 	routingNodes   *int
 	metadataSource string
 	metadataName   string
@@ -76,6 +79,9 @@ func (s *inspection) report() map[string]any {
 	report["peer_limit_reached"] = s.result.PeerLimitReached
 	if s.routingNodes != nil {
 		report["routing_nodes"] = *s.routingNodes
+	}
+	if s.scrape != nil {
+		report["tracker_scrape"] = s.scrape
 	}
 	report["piece_length"] = s.meta.PieceLength
 	report["metadata_source"] = s.metadataSource
@@ -153,12 +159,14 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 			}
 		}
 	}
+	var loadedMetaInfo *metainfo.MetaInfo
 	if metadataPath != "" {
 		mi, info, err := loadPublicTorrent(metadataPath, expected)
 		if err != nil && (!fromCache || errors.Is(err, peercheck.ErrPrivateTorrent)) {
 			return nil, err
 		}
 		if err == nil {
+			loadedMetaInfo = mi
 			state.applyTorrent(mi, info)
 			if fromCache {
 				state.metadataSource = "cache"
@@ -171,8 +179,29 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 	if input.Identify {
 		return state, nil
 	}
+	trackers := collectTrackers(state.parsed.Trackers, loadedMetaInfo)
 	inspectCtx, cancelInspect := context.WithTimeout(ctx, defaultInspectTimeout)
 	defer cancelInspect()
+	var scrapeDone chan struct{}
+	var scrapeResult scrape.Result
+	var stopScrape context.CancelFunc
+	if len(trackers) == 0 {
+		state.scrape = &scrape.Result{Trackers: []scrape.Entry{}}
+	} else {
+		scrapeDone = make(chan struct{})
+		var scrapeCtx context.Context
+		scrapeCtx, stopScrape = context.WithCancel(inspectCtx)
+		defer func() {
+			stopScrape()
+			if scrapeDone != nil {
+				<-scrapeDone
+			}
+		}()
+		go func() {
+			defer close(scrapeDone)
+			scrapeResult = scrapeFn(scrapeCtx, parsed.InfoHash, trackers)
+		}()
+	}
 	dhtTimeout := input.Timeout
 	if dhtTimeout <= 0 || dhtTimeout > defaultDHTTimeout {
 		dhtTimeout = defaultDHTTimeout
@@ -210,6 +239,9 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 			metaResult = res
 			if errors.Is(res.Err, peercheck.ErrPrivateTorrent) {
 				privateRejected.Store(true)
+				if stopScrape != nil {
+					stopScrape()
+				}
 				cancelLookup()
 			}
 		}()
@@ -324,9 +356,37 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 		}
 		sample = peercheck.Sample(tailCtx, parsed.InfoHash, result.Peers, count)
 	}
+	if scrapeDone != nil {
+		<-scrapeDone
+		scrapeDone = nil
+		res := scrapeResult
+		state.scrape = &res
+	}
 	state.meta, state.size, state.pieces, state.seeds = meta, size, pieces, seeds
 	state.sample, state.result = sample, result
 	return state, nil
+}
+
+func collectTrackers(magnetTrackers []string, mi *metainfo.MetaInfo) []string {
+	trackers := make([]string, 0, len(magnetTrackers))
+	for _, u := range magnetTrackers {
+		if u != "" {
+			trackers = append(trackers, u)
+		}
+	}
+	if mi != nil {
+		if mi.Announce != "" {
+			trackers = append(trackers, mi.Announce)
+		}
+		for _, tier := range mi.UpvertedAnnounceList() {
+			for _, u := range tier {
+				if u != "" {
+					trackers = append(trackers, u)
+				}
+			}
+		}
+	}
+	return trackers
 }
 
 func loadPublicTorrent(path string, expected *[20]byte) (*metainfo.MetaInfo, metainfo.Info, error) {
