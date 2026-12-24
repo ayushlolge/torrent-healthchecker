@@ -50,8 +50,25 @@ def verification_effect(initial_choice, selected):
     return "confirmed choice" if selected["report"]["hash"] == initial_choice else "changed choice"
 
 
+def _tracker_scrape_summary(rows):
+    summaries = {}
+    for row in rows:
+        report = row.get("report")
+        scrape = report.get("tracker_scrape") if isinstance(report, dict) else None
+        if isinstance(scrape, dict) and report.get("hash"):
+            summaries[report["hash"]] = {
+                "attempted": scrape.get("attempted", 0),
+                "responded": scrape.get("responded", 0),
+                "best_seeders": scrape.get("best_seeders", 0),
+                "best_leechers": scrape.get("best_leechers", 0),
+                "best_completed": scrape.get("best_completed", 0),
+            }
+    return summaries
+
+
 def workflow_summary(runs):
-    """Keep search utility, submission success, abstentions and timing distinct."""
+    """Keep search utility, submission success, abstentions and timing distinct.
+    decision_seconds captures policy decision/check time before staging_s."""
     summary = {}
     for policy in WORKFLOW_POLICIES:
         arms = [run[policy] for run in runs if policy in run]
@@ -79,6 +96,26 @@ def workflow_summary(runs):
         }
         timings = summary[policy]["decision_seconds"]
         summary[policy]["decision_statistics"] = sample_statistics(timings)
+        staging_timings = [
+            arm["staging_s"]
+            for arm in eligible
+            if isinstance(arm.get("staging_s"), (int, float)) and not isinstance(arm.get("staging_s"), bool)
+        ]
+        if staging_timings:
+            summary[policy]["staging_statistics"] = sample_statistics(staging_timings)
+        scrapes = [
+            entry
+            for arm in arms
+            if isinstance(arm.get("tracker_scrape"), dict)
+            for entry in arm["tracker_scrape"].values()
+            if isinstance(entry, dict)
+        ]
+        if scrapes:
+            summary[policy]["tracker_scrape"] = {
+                "candidates": len(scrapes),
+                "candidates_responded": sum(1 for entry in scrapes if (entry.get("responded") or 0) > 0),
+                "best_seeders_max": max((entry.get("best_seeders") or 0) for entry in scrapes),
+            }
         for direction in ("requested", "received"):
             field = "check_payload_" + direction
             values = [arm[field] for arm in arms
@@ -308,6 +345,9 @@ def measure(client, selected, reference_folder=None, complete=False, worker=None
                 "listed_count_tie":int(sessions[0]["nbSeeders"])==int(sessions[1]["nbSeeders"]),
                 "observations":[{"name":r["fileName"],"seeds":r["nbSeeders"],
                                  "sample":r["report"],"trial":r.get("trial")} for r in sessions]}
+        tracker_scrapes = _tracker_scrape_summary(sessions)
+        if tracker_scrapes:
+            result["tracker_scrape"] = tracker_scrapes
         if reference_folder is not None:
             from field_reference import observe, decision_outcome, reference_budget_issue
             result["checker_trial_outcome"] = result.pop("outcome")
@@ -342,7 +382,8 @@ def measure(client, selected, reference_folder=None, complete=False, worker=None
 
 
 def time_workflow(client, case, policy, folder, reference_rate=32768):
-    """Time one actual decision and download in a fresh reference profile."""
+    """Time one actual decision and download in a fresh reference profile.
+    Records policy decision_seconds separately from reference staging_s."""
     from field_reference import observe, REFERENCE_RATE, REFERENCE_WINDOW, reference_budget_issue
     rows = case["candidates"]
     if policy not in WORKFLOW_POLICIES or len(rows) != 2:
@@ -383,6 +424,7 @@ def time_workflow(client, case, policy, folder, reference_rate=32768):
         if policy == "highest_listed" and listed_issue:
             return {**diagnostics, "outcome":"abstained", "reason":listed_issue,
                     "decision_seconds":round(time.monotonic()-started,3),
+                    "staging_s":None,
                     "check_payload_requested":0, "check_payload_received":0, "trials":[]}
         if policy in ("checker", "compare_only"):
             worker = CheckerWorker(EXE)
@@ -391,7 +433,21 @@ def time_workflow(client, case, policy, folder, reference_rate=32768):
             if {r["fileUrl"]:r.get("report", {}).get("hash") for r in ranked} != expected:
                 return {**diagnostics, "outcome":"inconclusive", "reason":"Could not compare both expected torrents",
                         "check_payload_requested":0, "check_payload_received":0,
-                        "decision_seconds":round(time.monotonic()-started,3), "comparison_metrics":metrics}
+                        "decision_seconds":round(time.monotonic()-started,3), "staging_s":None,
+                        "comparison_metrics":metrics}
+            live_issue = reference_budget_issue(
+                [r["report"] for r in ranked if isinstance(r.get("report"), dict)],
+                rate=reference_rate,
+            )
+            if live_issue:
+                return {"eligible":False, "outcome":"unscorable", "reason":live_issue["reason"],
+                        "reference_budget_issue":live_issue,
+                        "decision_seconds":round(time.monotonic()-started,3), "staging_s":None,
+                        "check_payload_requested":0, "check_payload_received":0, "trials":[],
+                        "comparison_metrics":metrics}
+            tracker_scrapes = _tracker_scrape_summary(ranked)
+            if tracker_scrapes:
+                diagnostics["tracker_scrape"] = tracker_scrapes
             before = completion_leaders(ranked)
             initial_choice = before[0]["report"]["hash"] if len(before) == 1 else None
             if policy == "checker":
@@ -406,15 +462,15 @@ def time_workflow(client, case, policy, folder, reference_rate=32768):
                 diagnostics["verification_effect"] = verification_effect(initial_choice, leaders[0] if len(leaders) == 1 else None)
             if len(leaders) != 1:
                 return {**diagnostics, "outcome":"abstained", "reason":"No clear winner", "comparison_metrics":metrics,
-                        "decision_seconds":round(time.monotonic()-started,3), "trials":trials,
+                        "decision_seconds":round(time.monotonic()-started,3), "staging_s":None, "trials":trials,
                         "check_payload_requested":sum(t["Requested"] for t in trials),
                         "check_payload_received":sum(t["Received"] for t in trials)}
             selected = leaders[0]
             key = selected["report"]["hash"]
             diagnostics["verification_changed_choice"] = (key != initial_choice
                 if initial_choice is not None and policy == "checker" else None)
-        decision_seconds = time.monotonic() - started
-        report = {**diagnostics, "hash":key, "decision_seconds":round(decision_seconds,3),
+        decision_seconds = round(time.monotonic() - started, 3)
+        report = {**diagnostics, "hash":key, "decision_seconds":decision_seconds,
                   "check_payload_requested":sum(t["Requested"] for t in trials),
                   "check_payload_received":sum(t["Received"] for t in trials),
                   "trials":trials, "comparison_metrics":metrics,
@@ -424,9 +480,16 @@ def time_workflow(client, case, policy, folder, reference_rate=32768):
             result = observe(client,[selected],[key],folder,complete=case.get("small_completion_fixture") is True,
                              decision_started=started, submission=submission, rate=reference_rate)[key]
         except (OSError, ValueError, RuntimeError) as exc:
-            return dict(report, **submission, outcome="inconclusive", reason=str(exc))
+            return dict(report, **submission, staging_s=None, outcome="inconclusive", reason=str(exc))
         report.update(reference_submitted=True)
-        return dict(report, **result, outcome="started" if result["first_piece_seconds"] is not None else "window elapsed")
+        native_start = result.get("native_start_seconds")
+        staging_s = (
+            round(max(0.0, native_start - decision_seconds), 3)
+            if isinstance(native_start, (int, float)) and not isinstance(native_start, bool)
+            else None
+        )
+        return dict(report, **result, staging_s=staging_s,
+                    outcome="started" if result["first_piece_seconds"] is not None else "window elapsed")
     finally:
         if worker is not None:
             worker.close()

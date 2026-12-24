@@ -48,7 +48,8 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
     for index, (row,key) in enumerate(zip(selected,hashes)):
         observed[key].update(submission_seconds=round(time.monotonic()-origin,3),
             first_connected_seconds=None, first_payload_seconds=None, downloaded_bytes=None,
-            telemetry_samples=0, connection_samples=0, telemetry_error=None, observed_transports=[],
+            telemetry_samples=0, connection_samples=0, peer_list_samples=0, peer_list_errors=0,
+            telemetry_error=None, peer_list_error=None, observed_transports=[],
             helper_source=row.get("trial", {}).get("Source"),
             helper_peer=row.get("trial", {}).get("Peer"), helper_peer_match="unknown",
             polling_interval_seconds=.25)
@@ -56,17 +57,26 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
         if submission is not None:
             submission["reference_submitted"] = True
     joined = "|".join(hashes)
+    expected_hashes = {h.lower() for h in hashes}
     for _ in range(40):
         items = json.loads(client.call("torrents/info",hashes=joined))
-        if {item["hash"] for item in items} == set(hashes) and all(
+        if {item["hash"].lower() for item in items} == expected_hashes and all(
             item["state"]=="stoppedDL" and item["completed"]==0 and item["dl_limit"]==rate
             for item in items):
             break
         time.sleep(.25)
     else:
-        raise RuntimeError("Could not stage both matching torrents stopped")
-    if complete and any(not 0 < item["total_size"] <= 1 << 20 for item in items):
-        raise ValueError("Completion fixtures must be at most 1 MiB each")
+        raise RuntimeError(f"Could not stage expected {len(hashes)} matching torrent(s) stopped")
+    if complete:
+        if any(
+            not isinstance(item.get("total_size"), int)
+            or isinstance(item.get("total_size"), bool)
+            or item["total_size"] <= 0
+            for item in items
+        ):
+            raise ValueError("Torrent metadata total size is unknown or empty")
+        if any(item["total_size"] > 1 << 20 for item in items):
+            raise ValueError("Completion fixtures must be at most 1 MiB each")
     client.check_network()
     started = time.monotonic()
     if decision_started is not None:
@@ -83,8 +93,6 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
                 pieces = json.loads(client.call("torrents/pieceStates",hash=key))
                 observed[key]["last_piece_state_counts"] = {str(state):pieces.count(state) for state in set(pieces)}
                 elapsed = time.monotonic()-started
-                if elapsed > window:
-                    break
                 if 2 in pieces:
                     entry = observed[key]
                     if entry["first_piece_seconds"] is None:
@@ -98,7 +106,9 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
                     if not complete or entry["completed_seconds"] is not None:
                         client.call("torrents/stop",hashes=key)
                         pending.remove(key)
-            if pending:
+                if elapsed > window:
+                    break
+            if pending and time.monotonic()-started < window:
                 time.sleep(.25)
     finally:
         client.call("torrents/stop",hashes=joined)
@@ -107,7 +117,9 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
             "partial transfer" if entry["first_payload_seconds"] is not None else
             "peer connected; byte count unknown" if entry["first_connected_seconds"] is not None and entry["telemetry_samples"] == 0 else
             "connected with zero observed bytes" if entry["first_connected_seconds"] is not None else
-            "telemetry unavailable" if entry["connection_samples"] == 0 else "no observed connection")
+            "telemetry unavailable" if entry["connection_samples"] == 0 else
+            "peer-list probe failed" if entry["peer_list_errors"] > 0 and entry["peer_list_samples"] == 0 else
+            "no observed connection")
     return observed
 
 
@@ -115,7 +127,7 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
 def record_transport(client, key, entry, origin):
     try:
         items = json.loads(client.call("torrents/info", hashes=key))
-        if len(items) != 1 or items[0]["hash"] != key:
+        if len(items) != 1 or items[0]["hash"].lower() != key.lower():
             raise ValueError("Expected the checked torrent in telemetry")
         current = items[0]
         elapsed = round(time.monotonic()-origin, 3)
@@ -140,6 +152,7 @@ def record_transport(client, key, entry, origin):
             raise ValueError("Native peer list unavailable")
         elapsed = round(time.monotonic()-origin, 3)
         entry["connection_samples"] += 1
+        entry["peer_list_samples"] += 1
         entry["observed_transports"] = sorted(set(entry["observed_transports"]) |
             {peer.get("connection", "unknown") for peer in peers.values()})
         if peers and entry["first_connected_seconds"] is None:
@@ -150,7 +163,8 @@ def record_transport(client, key, entry, origin):
             elif entry["helper_peer_match"] != "match":
                 entry["helper_peer_match"] = "no match observed"
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        entry["telemetry_error"] = str(exc)
+        entry["peer_list_errors"] += 1
+        entry["peer_list_error"] = str(exc)
 
 def decision_outcome(checker, listed, observations, seed_tie, metric="first_piece_seconds"):
     if seed_tie:

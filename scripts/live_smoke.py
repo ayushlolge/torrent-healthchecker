@@ -309,8 +309,10 @@ def run_workflows(paths, rounds, session_index_start, rate, warmup, output=None,
                 if output:
                     Path(output).write_text(json.dumps(results + [run],indent=2)+"\n",encoding="utf-8")
                 run["candidate_followups"] = []
+                observations = case.get("observations") or []
                 for candidate_index, candidate in enumerate(case["candidates"]):
-                    key = candidate.get("expected_info_hash") or case.get("observations", [{}]*2)[candidate_index].get("report", {}).get("hash")
+                    obs = observations[candidate_index] if candidate_index < len(observations) and isinstance(observations[candidate_index], dict) else {}
+                    key = candidate.get("expected_info_hash") or obs.get("report", {}).get("hash")
                     if not key and candidate["fileUrl"].startswith("magnet:"):
                         with tempfile.TemporaryDirectory() as temporary:
                             _, key = prepare_candidate(candidate, temporary, 0)

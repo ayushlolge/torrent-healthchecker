@@ -108,3 +108,152 @@ class NativeObservationTests(unittest.TestCase):
                     self.assertEqual(result["observed_transports"], ["TCP"])
                 self.assertEqual(result["downloaded_bytes"], downloaded if downloaded is not None else None)
                 client.call.assert_any_call("torrents/stop", hashes="fixture")
+
+    def test_last_poll_piece_completion_recorded_before_timeout_break(self):
+        clock = [0.0]
+        info_calls = [0]
+
+        def call(route, **values):
+            if route == "torrents/info":
+                info_calls[0] += 1
+                if info_calls[0] == 1:
+                    return b"[]"
+                return json.dumps([dict(
+                    hash="fixture", state="stoppedDL", completed=0,
+                    dl_limit=32768, total_size=4, downloaded=4, num_seeds=1, num_leechs=0,
+                )])
+            if route == "sync/torrentPeers":
+                return json.dumps({"peers": {"127.0.0.1:12": {"connection": "TCP"}}})
+            if route == "torrents/pieceStates":
+                clock[0] = 1.2
+                return b"[2]"
+            return b"Ok."
+
+        client = Mock()
+        client.call.side_effect = call
+        with patch("field_reference.add_result"), \
+                patch("field_reference.time.monotonic", side_effect=lambda: clock[0]), \
+                patch("field_reference.time.sleep", side_effect=lambda n: clock.__setitem__(0, clock[0] + n)):
+            result = observe(client, [{}], ["fixture"], "test", window=1.0, decision_started=0)["fixture"]
+
+        self.assertEqual(result["first_piece_seconds"], 1.2)
+        self.assertEqual(result["decision_to_first_piece_seconds"], 1.2)
+        self.assertEqual(result["native_observation"], "piece verified")
+        client.call.assert_any_call("torrents/stop", hashes="fixture")
+
+    def test_case_insensitive_hash_matching_in_staging_and_telemetry(self):
+        upper_hash = "ABCD" * 10
+        lower_hash = upper_hash.lower()
+        clock = [0.0]
+        info_calls = [0]
+
+        def call(route, **values):
+            if route == "torrents/info":
+                info_calls[0] += 1
+                if info_calls[0] == 1:
+                    return b"[]"
+                return json.dumps([dict(
+                    hash=lower_hash, state="stoppedDL", completed=0,
+                    dl_limit=32768, total_size=4, downloaded=4, num_seeds=1, num_leechs=0,
+                )])
+            if route == "sync/torrentPeers":
+                return json.dumps({"peers": {"127.0.0.1:12": {"connection": "TCP"}}})
+            if route == "torrents/pieceStates":
+                clock[0] = 0.25
+                return b"[2]"
+            return b"Ok."
+
+        client = Mock()
+        client.call.side_effect = call
+        with patch("field_reference.add_result"), \
+                patch("field_reference.time.monotonic", side_effect=lambda: clock[0]), \
+                patch("field_reference.time.sleep", side_effect=lambda n: clock.__setitem__(0, clock[0] + n)):
+            result = observe(client, [{}], [upper_hash], "test", window=1.0)[upper_hash]
+
+        self.assertIsNone(result["telemetry_error"])
+        self.assertEqual(result["native_observation"], "piece verified")
+
+    def test_staging_failure_reports_dynamic_torrent_count(self):
+        for count in (1, 3):
+            hashes = [f"h{i}" for i in range(count)]
+            with self.subTest(count=count):
+                info_calls = [0]
+
+                def call(route, **values):
+                    if route == "torrents/info":
+                        info_calls[0] += 1
+                        return b"[]"
+                    return b"Ok."
+
+                client = Mock()
+                client.call.side_effect = call
+                with patch("field_reference.add_result"), patch("field_reference.time.sleep"):
+                    with self.assertRaises(RuntimeError) as ctx:
+                        observe(client, [{} for _ in hashes], hashes, "test", window=0.5)
+                self.assertIn(f"expected {count} matching torrent(s)", str(ctx.exception))
+                self.assertNotIn("both matching torrents", str(ctx.exception))
+
+    def test_peer_list_failure_is_distinct_from_no_observed_connection(self):
+        for peer_mode, expected in (("failed", "peer-list probe failed"), ("empty", "no observed connection")):
+            with self.subTest(peer_mode=peer_mode):
+                clock = [0.0]
+                info_calls = [0]
+
+                def call(route, **values):
+                    if route == "torrents/info":
+                        info_calls[0] += 1
+                        if info_calls[0] == 1:
+                            return b"[]"
+                        return json.dumps([dict(
+                            hash="fixture", state="stoppedDL", completed=0,
+                            dl_limit=32768, total_size=4, downloaded=0, num_seeds=0, num_leechs=0,
+                        )])
+                    if route == "sync/torrentPeers":
+                        if peer_mode == "failed":
+                            raise OSError("Peer list unavailable")
+                        return json.dumps({"peers": {}})
+                    if route == "torrents/pieceStates":
+                        return b"[0]"
+                    return b"Ok."
+
+                client = Mock()
+                client.call.side_effect = call
+                with patch("field_reference.add_result"), \
+                        patch("field_reference.time.monotonic", side_effect=lambda: clock[0]), \
+                        patch("field_reference.time.sleep", side_effect=lambda n: clock.__setitem__(0, clock[0] + n)):
+                    result = observe(client, [{}], ["fixture"], "test", window=0.5)["fixture"]
+
+                self.assertEqual(result["native_observation"], expected)
+                if peer_mode == "failed":
+                    self.assertNotEqual(result["native_observation"], "no observed connection")
+                    self.assertEqual(result["peer_list_samples"], 0)
+                    self.assertGreater(result["peer_list_errors"], 0)
+                else:
+                    self.assertGreater(result["peer_list_samples"], 0)
+                    self.assertEqual(result["peer_list_errors"], 0)
+
+    def test_completion_fixture_distinguishes_unknown_or_empty_size_from_oversized(self):
+        for total_size, expected_message in (
+            (0, "Torrent metadata total size is unknown or empty"),
+            ((1 << 20) + 1, "Completion fixtures must be at most 1 MiB each"),
+        ):
+            with self.subTest(total_size=total_size):
+                info_calls = [0]
+
+                def call(route, **values):
+                    if route == "torrents/info":
+                        info_calls[0] += 1
+                        if info_calls[0] == 1:
+                            return b"[]"
+                        return json.dumps([dict(
+                            hash="fixture", state="stoppedDL", completed=0,
+                            dl_limit=32768, total_size=total_size,
+                        )])
+                    return b"Ok."
+
+                client = Mock()
+                client.call.side_effect = call
+                with patch("field_reference.add_result"):
+                    with self.assertRaises(ValueError) as ctx:
+                        observe(client, [{}], ["fixture"], "test", complete=True)
+                self.assertEqual(str(ctx.exception), expected_message)

@@ -162,6 +162,10 @@ class ComparisonTests(unittest.TestCase):
 
 
 class ProviderWidgetTests(unittest.TestCase):
+    def tearDown(self):
+        import gc
+        gc.collect()
+
     def test_unknown_numbers_remain_selectable_in_real_table(self):
         import tkinter as tk
         from companion import provider_number
@@ -248,6 +252,10 @@ class SelectionTests(unittest.TestCase):
 
 
 class WindowBehaviorTests(unittest.TestCase):
+    def tearDown(self):
+        import gc
+        gc.collect()
+
     def _make_window(self):
         import tkinter as tk
         root = tk.Tk()

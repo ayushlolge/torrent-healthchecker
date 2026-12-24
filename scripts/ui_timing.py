@@ -94,24 +94,34 @@ def main():
         return ["-magnet",row["fileUrl"]],row["fileUrl"]
 
     import thc.worker_client
+    original_worker_prepare = thc.worker_client.prepare_candidate
+    has_companion_prepare = hasattr(companion, "prepare_candidate")
+    original_companion_prepare = getattr(companion, "prepare_candidate", None)
     thc.worker_client.prepare_candidate = prepare
-    root = tk.Tk()
-    window = companion.Window(root)
-    window.worker = FixtureWorker()
-    window.client.check_network = lambda: None
-    root.title(f"Torrent HealthChecker - {args.count}-candidate timing fixture")
-    root.geometry("1200x520")
-    # Expose only the actions measured by this fixture.
-    for frame in root.winfo_children():
-        for child in frame.winfo_children():
-            if isinstance(child, ttk.Button) and child.cget("text") not in (
-                    "Compare selected", "Verify best match", "Clear selection"):
-                child.configure(state="disabled")
-    window.render([dict(fileName=f"Simulated candidate {i+1}", fileUrl=f"fixture:{i}",
-        fileSize=65536, nbSeeders=10-i, siteUrl="Simulated observations") for i in range(args.count)])
-    window.status.set("Timing fixture only. Check all rows, Compare selected, then Verify best match. No network requests.")
-    capture(window,args.output,"GUI with simulated 50 ms preparation, 300 ms sampling, 200 ms verification",args.count)
-    root.mainloop()
+    if has_companion_prepare:
+        companion.prepare_candidate = prepare
+    try:
+        root = tk.Tk()
+        window = companion.Window(root)
+        window.worker = FixtureWorker()
+        window.client.check_network = lambda: None
+        root.title(f"Torrent HealthChecker - {args.count}-candidate timing fixture")
+        root.geometry("1200x520")
+        # Expose only the actions measured by this fixture.
+        for frame in root.winfo_children():
+            for child in frame.winfo_children():
+                if isinstance(child, ttk.Button) and child.cget("text") not in (
+                        "Compare selected", "Verify best match", "Clear selection"):
+                    child.configure(state="disabled")
+        window.render([dict(fileName=f"Simulated candidate {i+1}", fileUrl=f"fixture:{i}",
+            fileSize=65536, nbSeeders=10-i, siteUrl="Simulated observations") for i in range(args.count)])
+        window.status.set("Timing fixture only. Check all rows, Compare selected, then Verify best match. No network requests.")
+        capture(window,args.output,"GUI with simulated 50 ms preparation, 300 ms sampling, 200 ms verification",args.count)
+        root.mainloop()
+    finally:
+        thc.worker_client.prepare_candidate = original_worker_prepare
+        if has_companion_prepare:
+            companion.prepare_candidate = original_companion_prepare
 
 
 if __name__ == "__main__":
