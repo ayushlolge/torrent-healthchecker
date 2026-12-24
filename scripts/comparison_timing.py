@@ -14,14 +14,15 @@ for _path in (str(_ROOT), str(_ROOT / "scripts")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from companion import Client, close, compare_candidates
+from thc.qbt_client import Client
+from thc.worker_client import close_proc as close, compare_candidates
 
 
-def run(selected, guard):
+def run(selected, guard, worker=None):
     measurements = []
     for count in sorted({1, len(selected)}):
         for workers in (1, 3):
-            result, metrics = compare_candidates(selected[:count], guard, workers=workers)
+            result, metrics = compare_candidates(selected[:count], guard, workers=workers, worker=worker)
             try:
                 metrics["ranked_hashes"] = [r["report"]["hash"] for r in result if "report" in r]
                 measurements.append(metrics)
@@ -44,9 +45,10 @@ def controlled():
         return dict(row, process=process, report={"hash": args[0], "pieces": 4,
             "sample": {"Checked": 8, "Active": 2, "Maps": 1, "Complete": 1, "Covered": 4}})
 
-    with patch("companion.prepare_candidate", side_effect=prepare), \
-            patch("companion.start_session", side_effect=sample):
-        return run([{"fileName": str(i)} for i in range(5)], lambda: None)
+    worker = Mock(spec=["start_session", "close"])
+    worker.start_session.side_effect = sample
+    with patch("thc.worker_client.prepare_candidate", side_effect=prepare):
+        return run([{"fileName": str(i)} for i in range(5)], lambda: None, worker=worker)
 
 
 def main():

@@ -38,9 +38,14 @@ def compared_fixture(folder, reverse=False):
     handle.attach_metadata.return_value = report
     opener = Mock()
     opener.open.side_effect = lambda *a,**k: io.BytesIO(torrent)
-    with patch.object(companion,"METADATA_CACHE",cache), patch("companion.build_opener",return_value=opener), patch("companion.start_session",side_effect=lambda row,args:dict(row,report=report,process=handle)) as sample:
-        result, metrics = companion.compare_candidates(rows,lambda:None)
-    assert sample.call_count == 1 and metrics["unique"] == 1
+    worker = Mock()
+    worker.identify.side_effect = lambda magnet="", torrent="", timeout=10: key
+    worker.start_session.side_effect = lambda row, args: dict(row, report=report, process=handle)
+    with patch.dict("os.environ", {"THC_CACHE_DIR": str(Path(folder))}), patch("thc.worker_client.build_opener", return_value=opener):
+        (Path(folder) / "metadata").mkdir(exist_ok=True)
+        (Path(folder) / "metadata" / (key + ".torrent")).write_bytes(torrent)
+        result, metrics = companion.compare_candidates(rows, lambda: None, worker=worker)
+    assert worker.start_session.call_count == 1 and metrics["unique"] == 1
     assert len(result) == 1 and result[0]["report"]["hash"] == key
     assert {r["fileUrl"] for r in result[0]["sources"]} == {r["fileUrl"] for r in rows}
     return result[0], info, tracker, seed
@@ -57,7 +62,7 @@ class SourceMergeTests(unittest.TestCase):
             row = {"fileUrl": links[0], "report": {"hash": key},
                    "sources": [{"fileUrl": link} for link in links]}
             client = Mock()
-            with patch("companion.build_opener", side_effect=AssertionError("provider refetched")):
+            with patch("thc.worker_client.build_opener", side_effect=AssertionError("provider refetched")):
                 companion.add_result(client, row, stopped="true")
             self.assertEqual(client.call.call_count, 1)
             sent = parse_qs(urlsplit(client.call.call_args.kwargs["urls"]).query)
@@ -89,7 +94,7 @@ class SourceMergeTests(unittest.TestCase):
                 self.assertNotIn(tracker.encode(),row["_torrent_bytes"])
                 self.assertNotIn(seed.encode(),row["_torrent_bytes"])
                 client = Mock()
-                with patch("companion.build_opener",side_effect=AssertionError("provider refetched during add")):
+                with patch("thc.worker_client.build_opener",side_effect=AssertionError("provider refetched during add")):
                     companion.add_result(client,row,stopped="true")
                 metadata = client.add_metadata.call_args.args[0]
                 self.assertIn(b"4:info"+info,metadata)

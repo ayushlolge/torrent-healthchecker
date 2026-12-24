@@ -62,7 +62,7 @@ class ShortlistTests(unittest.TestCase):
                     window.open_shortlist()
                 self.assertIn("First", window.shortlist_status.get())
                 self.assertIn("Previous check", window.table.item("0", "values")[-2])
-                self.assertIn("hours ago", window.table.item("0", "values")[3])
+                self.assertIn("days ago", window.table.item("0", "values")[3])
                 self.assertTrue(all("process" not in row and "report" not in row for row in window.rows))
                 self.assertFalse(window.sessions)
                 with patch.object(window, "run", side_effect=immediate), patch("companion.compare_candidates",

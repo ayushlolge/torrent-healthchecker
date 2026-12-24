@@ -20,8 +20,10 @@ for _path in (str(_ROOT), str(_ROOT / "scripts")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from companion import Client, EXE, close, compare_candidates, completion_leaders, prepare_candidate, rank, trial_candidates, verify_best
-from checker_worker import CheckerWorker
+from thc.paths import EXE
+from thc.qbt_client import Client
+from thc.ranking import completion_leaders, rank, trial_candidates
+from thc.worker_client import CheckerWorker, close_proc as close, compare_candidates, prepare_candidate, verify_best
 
 
 def proposed_rank(row):

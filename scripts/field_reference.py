@@ -9,7 +9,7 @@ for _path in (str(_ROOT), str(_ROOT / "scripts")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from companion import add_result
+from thc.ranking import add_result
 
 REFERENCE_RATE = 32768
 REFERENCE_WINDOW = 40

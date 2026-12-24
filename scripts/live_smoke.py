@@ -18,7 +18,10 @@ for _path in (str(_ROOT), str(_ROOT / "scripts"), str(_ROOT / "tests")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from companion import Client, ROOT, open_session, close, verify_best, add_result
+from thc.paths import EXE, ROOT
+from thc.qbt_client import Client
+from thc.ranking import add_result
+from thc.worker_client import CheckerWorker, close_proc as close, compare_candidates, prepare_candidate, verify_best
 
 
 
@@ -168,8 +171,6 @@ def main(paired=False, field_pair=None, reference_fixture=False, peer_fixture=Fa
             if warm_check:
                 import re
                 from urllib.request import urlopen
-                from companion import compare_candidates, EXE
-                from checker_worker import CheckerWorker
                 index="https://cdimage.debian.org/debian-cd/current/amd64/bt-cd/"
                 with urlopen(index,timeout=8) as response:
                     listing=response.read(256<<10).decode()
@@ -228,23 +229,30 @@ def main(paired=False, field_pair=None, reference_fixture=False, peer_fixture=Fa
                 from paired_check import run_pair
                 record(run_pair(client,profile,results[0]))
                 return
-            row = open_session(results[0],tmp,0)
+            worker = CheckerWorker(EXE)
             try:
-                print("Sample",row["report"],flush=True)
-                verify_best([row],client.check_network)
-                print("Trial",row.get("trial","No eligible piece"),flush=True)
-                print("Add stopped",add_result(client,row,stopped="true",savepath=str(profile / "downloads")),flush=True)
-                for _ in range(20):
-                    added = json.loads(client.call("torrents/info",hashes=row["report"]["hash"]))
-                    if added and added[0]["state"] in ("stoppedDL","pausedDL"):
-                        print("Client state",added[0]["state"],flush=True)
-                        break
-                    time.sleep(0.5)
-                else:
-                    raise RuntimeError("Selected result did not reach the stopped state")
+                args, _ = prepare_candidate(results[0], tmp, 0, worker=worker)
+                row = worker.start_session(results[0], args)
+                if "-torrent" in args:
+                    row["_torrent_bytes"] = Path(args[args.index("-torrent")+1]).read_bytes()
+                try:
+                    print("Sample",row["report"],flush=True)
+                    verify_best([row],client.check_network)
+                    print("Trial",row.get("trial","No eligible piece"),flush=True)
+                    print("Add stopped",add_result(client,row,stopped="true",savepath=str(profile / "downloads")),flush=True)
+                    for _ in range(20):
+                        added = json.loads(client.call("torrents/info",hashes=row["report"]["hash"]))
+                        if added and added[0]["state"] in ("stoppedDL","pausedDL"):
+                            print("Client state",added[0]["state"],flush=True)
+                            break
+                        time.sleep(0.5)
+                    else:
+                        raise RuntimeError("Selected result did not reach the stopped state")
+                finally:
+                    if row["process"].poll() is None:
+                        close(row["process"])
             finally:
-                if row["process"].poll() is None:
-                    close(row["process"])
+                worker.close()
             check_local_seed(client,profile)
         finally:
             try:

@@ -131,7 +131,7 @@ class ComparisonTests(unittest.TestCase):
         row={"fileUrl":"https://provider.invalid/current.torrent","report":{"hash":"checked"}}
         with self.assertRaises(ValueError):
             add_result(client,row,stopped="true")
-        with patch("companion.merged_metadata",return_value=b"checked torrent"):
+        with patch("thc.ranking.merged_metadata",return_value=b"checked torrent"):
             add_result(client,dict(row,_torrent_bytes=b"checked torrent"),stopped="true")
         client.add_metadata.assert_called_once_with(b"checked torrent",stopped="true")
         client.call.assert_not_called()

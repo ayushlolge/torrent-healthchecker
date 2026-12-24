@@ -93,7 +93,8 @@ def main():
         time.sleep(.05)
         return ["-magnet",row["fileUrl"]],row["fileUrl"]
 
-    companion.prepare_candidate = prepare
+    import thc.worker_client
+    thc.worker_client.prepare_candidate = prepare
     root = tk.Tk()
     window = companion.Window(root)
     window.worker = FixtureWorker()

@@ -1,4 +1,5 @@
 import hashlib
+import os
 import sys
 from pathlib import Path
 import tempfile
@@ -10,24 +11,38 @@ for _path in (str(_ROOT), str(_ROOT / "scripts")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-import companion
+from thc.paths import EXE
+from thc.worker_client import CheckerWorker, prepare_candidate
 
 
-@unittest.skipUnless(companion.EXE.exists(), "build the Go helper for metadata integration tests")
+@unittest.skipUnless(EXE.exists(), "build the Go helper for metadata integration tests")
 class MetadataCacheTests(unittest.TestCase):
     def test_reuses_only_matching_valid_metadata_without_network(self):
-        digest=hashlib.sha1(b"data").digest()
-        info=b"d6:lengthi4e4:name4:test12:piece lengthi4e6:pieces20:"+digest+b"e"
-        key=hashlib.sha1(info).hexdigest()
-        source="magnet:?xt=urn:btih:"+key
-        with tempfile.TemporaryDirectory() as folder, patch.object(companion,"METADATA_CACHE",Path(folder)):
-            cached=Path(folder)/(key+".torrent")
-            cached.write_bytes(b"d4:info"+info+b"e")
-            args,actual=companion.prepare_candidate({"fileUrl":source},folder,0)
-            self.assertEqual(actual,key)
-            self.assertEqual(args,["-magnet",source,"-torrent",str(Path(folder)/"0.torrent")])
-            self.assertEqual(Path(args[-1]).read_bytes(),cached.read_bytes())
-            cached.write_bytes(b"corrupt metadata")
-            args,actual=companion.prepare_candidate({"fileUrl":source},folder,0)
-            self.assertEqual(actual,key)
-            self.assertEqual(args,["-magnet",source])
+        digest = hashlib.sha1(b"data").digest()
+        info = b"d6:lengthi4e4:name4:test12:piece lengthi4e6:pieces20:" + digest + b"e"
+        key = hashlib.sha1(info).hexdigest()
+        source = "magnet:?xt=urn:btih:" + key
+        with tempfile.TemporaryDirectory() as folder:
+            meta_dir = Path(folder) / "metadata"
+            meta_dir.mkdir()
+            cached = meta_dir / (key + ".torrent")
+            cached.write_bytes(b"d4:info" + info + b"e")
+            with patch.dict(os.environ, {"THC_CACHE_DIR": folder}):
+                args, actual = prepare_candidate({"fileUrl": source}, folder, 0)
+                self.assertEqual(actual, key)
+                self.assertEqual(args, ["-magnet", source, "-torrent", str(Path(folder) / "0.torrent")])
+                self.assertEqual(Path(args[-1]).read_bytes(), cached.read_bytes())
+
+                worker = CheckerWorker(EXE)
+                try:
+                    with patch("thc.worker_client.subprocess.run", side_effect=AssertionError("must use worker.identify")):
+                        args_w, actual_w = prepare_candidate({"fileUrl": source}, folder, 1, worker=worker)
+                    self.assertEqual(actual_w, key)
+                    self.assertEqual(args_w, ["-magnet", source, "-torrent", str(Path(folder) / "1.torrent")])
+                finally:
+                    worker.close()
+
+                cached.write_bytes(b"corrupt metadata")
+                args, actual = prepare_candidate({"fileUrl": source}, folder, 0)
+                self.assertEqual(actual, key)
+                self.assertEqual(args, ["-magnet", source])

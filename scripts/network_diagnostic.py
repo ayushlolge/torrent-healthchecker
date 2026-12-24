@@ -10,14 +10,14 @@ for _path in (str(_ROOT), str(_ROOT / "scripts")):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from checker_worker import CheckerWorker
-from companion import EXE, METADATA_CACHE
+from thc.paths import EXE, metadata_cache_dir
+from thc.worker_client import CheckerWorker
 
 DEBIAN_HASH = "e75a1a6b922815d64cfa9b8904208d3a85143495"
 
 
 def run(client, window=30):
-    metadata = METADATA_CACHE / (DEBIAN_HASH + ".torrent")
+    metadata = metadata_cache_dir() / (DEBIAN_HASH + ".torrent")
     if not metadata.is_file():
         raise ValueError("Retrieve the official Debian 13.8 amd64 netinst metadata first")
     if json.loads(client.call("torrents/info")):
