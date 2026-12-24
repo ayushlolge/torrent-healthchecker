@@ -312,7 +312,6 @@ def run_workflows(paths, rounds, session_index_start, rate, warmup, output=None,
                 for candidate_index, candidate in enumerate(case["candidates"]):
                     key = candidate.get("expected_info_hash") or case.get("observations", [{}]*2)[candidate_index].get("report", {}).get("hash")
                     if not key and candidate["fileUrl"].startswith("magnet:"):
-                        from companion import prepare_candidate
                         with tempfile.TemporaryDirectory() as temporary:
                             _, key = prepare_candidate(candidate, temporary, 0)
                     try:

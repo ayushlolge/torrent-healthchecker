@@ -74,6 +74,109 @@ class ShortlistTests(unittest.TestCase):
                 window.pool.shutdown(wait=True)
                 root.destroy()
 
+    def test_recheck_and_resave_show_and_persist_fresh_observations_even_if_echoed(self):
+        root = tk.Tk()
+        root.withdraw()
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / "shortlist.json")
+            resaved = str(Path(directory) / "shortlist-resaved.json")
+            stale_obs = {
+                "checked_at": "2020-01-01T00:00:00+00:00",
+                "transfer": "STALE transfer",
+                "availability": "STALE availability",
+                "report": {"hash": "a" * 40, "pieces": 10, "size": 100,
+                           "sample": {"Maps": 1, "Checked": 1, "Active": 0, "Complete": 0, "Covered": 1}},
+                "trial": {"Status": "inconclusive", "Milliseconds": 500, "Requested": 16384, "Detail": "STALE"},
+                "error": "STALE error",
+            }
+            saved = {
+                "shortlist_version": 1,
+                "captured_at": "2020-01-01T00:00:00+00:00",
+                "query": "fixture",
+                "chosen": None,
+                "candidates": [
+                    {"fileName": "First", "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40, "siteUrl": "s1"},
+                    {"fileName": "Second", "fileUrl": "magnet:?xt=urn:btih:" + "b" * 40, "siteUrl": "s2"},
+                ],
+                "observations": [dict(stale_obs), dict(stale_obs, error="STALE error 2")],
+            }
+            Path(path).write_text(json.dumps(saved), encoding="utf-8")
+            window = Window(root)
+            try:
+                with patch("companion.filedialog.askopenfilename", return_value=path):
+                    window.open_shortlist()
+                self.assertIn("Previous check", window.table.item("0", "values")[-2])
+
+                window.rows[0].update(
+                    checked_at="2020-01-02T00:00:00+00:00",
+                    metadata_warning="old warn",
+                    status="old status",
+                    error="old error",
+                    trial={"Status": "old"},
+                    report={"old": True},
+                    process=Mock(poll=Mock(return_value=0)),
+                )
+                captured_selected = []
+                fresh_report_a = {
+                    "hash": "a" * 40, "pieces": 4, "size": 4096,
+                    "sample": {"Maps": 2, "Checked": 2, "Active": 2, "Complete": 2, "Covered": 4},
+                }
+                fresh_trial_a = {
+                    "Status": "piece verified", "Source": "peer", "Milliseconds": 200,
+                    "Requested": 16384, "Detail": "FRESH",
+                }
+                def fake_compare(selected, check_network, on_progress=None, worker=None, cancel_event=None):
+                    captured_selected.extend(selected)
+                    # Intentionally echo previous_observation on returned rows to test render/save guards.
+                    return ([
+                        dict(selected[0], previous_observation=stale_obs, report=fresh_report_a,
+                             trial=fresh_trial_a, process=Mock(poll=Mock(return_value=0))),
+                        dict(selected[1], previous_observation=stale_obs, error="FRESH error"),
+                    ], {"ranking_ms": 5})
+
+                def immediate(label, task, finish, progress=None, on_error=None):
+                    finish(task())
+
+                with patch.object(window, "run", side_effect=immediate), \
+                        patch("thc.ui.compare_candidates", side_effect=fake_compare):
+                    window.recheck_alternatives()
+
+                # Critical Bug #1: compare stripped all stale runtime/history keys.
+                forbidden = ("error", "trial", "process", "report", "previous_observation",
+                             "checked_at", "metadata_warning", "status")
+                for row in captured_selected:
+                    for key in forbidden:
+                        self.assertNotIn(key, row)
+                # Critical Bug #1: table displays fresh evidence, NOT "Previous check ...".
+                vals0 = window.table.item("0", "values")
+                vals1 = window.table.item("1", "values")
+                self.assertNotIn("Previous check", vals0[-2])
+                self.assertNotIn("STALE", vals0[-2])
+                self.assertIn("piece verified", vals0[-2])
+                self.assertNotIn("Previous check", vals0[-1])
+                self.assertIn("4/4 pieces advertised", vals0[-1])
+                self.assertNotIn("Previous check", vals1[-1])
+                self.assertEqual(vals1[-1], "FRESH error")
+
+                # Critical Bug #2: save_shortlist writes fresh observations and passes filetypes filter.
+                window.clear_selection()
+                window.toggle_selection("0")
+                window.toggle_selection("1")
+                with patch("companion.filedialog.asksaveasfilename", return_value=resaved) as save_dialog:
+                    window.save_shortlist()
+                self.assertEqual(save_dialog.call_args.kwargs.get("filetypes"), [("Shortlist", "*.json")])
+                persisted = json.loads(Path(resaved).read_text(encoding="utf-8"))
+                self.assertEqual(persisted["observations"][0]["report"], fresh_report_a)
+                self.assertEqual(persisted["observations"][0]["trial"], fresh_trial_a)
+                self.assertNotIn("error", persisted["observations"][0])
+                self.assertNotIn("STALE", persisted["observations"][0]["transfer"])
+                self.assertEqual(persisted["observations"][1]["error"], "FRESH error")
+                self.assertNotIn("report", persisted["observations"][1])
+            finally:
+                window.worker.close()
+                window.pool.shutdown(wait=True)
+                root.destroy()
+
     def test_failed_replace_preserves_previous_shortlist(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/"saved.json"

@@ -245,3 +245,337 @@ class SelectionTests(unittest.TestCase):
         window.busy = False
         window.render(rows)
         window.table.selection_set.assert_called_with(["0", "1"])
+
+
+class WindowBehaviorTests(unittest.TestCase):
+    def _make_window(self):
+        import tkinter as tk
+        root = tk.Tk()
+        root.withdraw()
+        window = Window(root)
+        return root, window
+
+    def _cleanup(self, root, window):
+        window.worker.close()
+        window.pool.shutdown(wait=True)
+        root.destroy()
+
+    def _wait_idle(self, root, window, timeout=3.0):
+        import time
+        deadline = time.monotonic() + timeout
+        while window.busy and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.01)
+        root.update()
+        self.assertFalse(window.busy, "Window stayed busy past timeout")
+
+    def test_search_auth_error_prompts_login_and_connection_error_does_not(self):
+        from thc.qbt_client import AuthError
+        root, window = self._make_window()
+        try:
+            window.query.insert(0, "debian")
+            # Connection error: NO login prompt.
+            window.client.call = Mock(side_effect=ConnectionRefusedError("refused"))
+            with patch("companion.simpledialog.askstring") as ask:
+                window.search()
+                self._wait_idle(root, window)
+            ask.assert_not_called()
+            self.assertIn("Local Web UI unavailable:", window.status.get())
+
+            # AuthError: prompts login, runs login + search off main thread, notes truncation.
+            def fake_call(route, **values):
+                if route == "app/version":
+                    raise AuthError("qBittorrent authentication required (HTTP 401)")
+                if route == "auth/login":
+                    return b"Ok."
+                raise AssertionError(f"unexpected route {route}")
+
+            def fake_search(query, cancel_event=None):
+                self.assertIsNotNone(cancel_event)
+                window.client.last_search_truncated = True
+                return [{"fileName": "Debian", "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40,
+                         "siteUrl": "fixture", "fileSize": 1024, "nbSeeders": 5}]
+
+            window.client.call = Mock(side_effect=fake_call)
+            window.client.search = Mock(side_effect=fake_search)
+            with patch("companion.simpledialog.askstring", side_effect=["alice", "secret"]) as ask:
+                window.search()
+                self._wait_idle(root, window)
+                # Second background job runs login + search after prompt.
+                self._wait_idle(root, window)
+            self.assertEqual(ask.call_count, 2)
+            self.assertIn("(showing first 500 results)", window.status.get())
+        finally:
+            self._cleanup(root, window)
+
+    def test_search_cancellation_reports_cancelled_cleanly(self):
+        import threading
+        root, window = self._make_window()
+        try:
+            window.query.insert(0, "linux")
+            window.client.call = Mock(return_value=b"v5.0")
+            entered = threading.Event()
+            def fake_search(query, cancel_event=None):
+                entered.set()
+                while cancel_event is not None and not cancel_event.is_set():
+                    cancel_event.wait(0.01)
+                raise InterruptedError("Search cancelled")
+            window.client.search = Mock(side_effect=fake_search)
+            window.search()
+            self.assertTrue(entered.wait(2))
+            window.cancel()
+            self._wait_idle(root, window)
+            self.assertEqual(window.status.get(), "Search cancelled.")
+        finally:
+            self._cleanup(root, window)
+
+    def test_verify_budget_preserved_on_network_failure_and_mid_trial_cancel(self):
+        root, window = self._make_window()
+        try:
+            row = {
+                "fileName": "First",
+                "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40,
+                "siteUrl": "fixture",
+                "process": Mock(poll=Mock(return_value=0)),
+                "report": {"hash": "a" * 40, "pieces": 1, "eligible_trial_pieces": 1,
+                           "sample": {"Maps": 1, "Checked": 1, "Active": 1, "Complete": 1, "Covered": 1}},
+            }
+            window.sessions = [row]
+            window.rows = [row]
+
+            # Network check failure before any trial begins keeps self.used = False.
+            window.check_network = Mock(side_effect=ValueError("proxy enabled"))
+            def fail_before_trial(rows, check_network, cancel_event=None, on_progress=None):
+                check_network()
+            with patch("thc.ui.verify_best", side_effect=fail_before_trial):
+                window.verify()
+                self._wait_idle(root, window)
+            self.assertFalse(window.used)
+            self.assertIn("proxy enabled", window.status.get())
+
+            # Cancelling after check_network() passes keeps self.used = True.
+            window.check_network = Mock(return_value=None)
+            def cancel_mid_trial(rows, check_network, cancel_event=None, on_progress=None):
+                check_network()
+                cancel_event.set()
+                rows[0]["trial"] = {"Status": "trial cancelled", "Milliseconds": 10, "Requested": 0, "Detail": "Cancelled"}
+                if on_progress:
+                    on_progress(rows[0])
+            with patch("thc.ui.verify_best", side_effect=cancel_mid_trial):
+                window.verify()
+                self._wait_idle(root, window)
+            self.assertTrue(window.used)
+        finally:
+            self._cleanup(root, window)
+
+    def test_verify_best_catches_per_candidate_timeout_and_parse_error(self):
+        import subprocess
+        first = dict(candidate("piece verified"), fileName="Timeout")
+        first["process"].communicate.side_effect = subprocess.TimeoutExpired("verify", 33)
+        second = dict(candidate("piece verified"), fileName="BadJson")
+        second["process"].communicate.return_value = ("{not json", "")
+        third = dict(candidate("piece verified"), fileName="Third")
+        verify_best([first, second, third], lambda: None)
+        self.assertEqual(first["trial"]["Status"], "inconclusive")
+        self.assertEqual(second["trial"]["Status"], "inconclusive")
+        third["process"].communicate.assert_not_called()
+
+        partial = dict(candidate("piece verified"), fileName="Partial")
+        partial["report"]["sample"]["Checked"] = 2
+        verify_best([partial], lambda: None)
+        self.assertEqual(partial["trial"]["Requested"], 0)
+        self.assertEqual(partial["trial"]["Detail"], "")
+        self.assertIsInstance(partial["trial"]["Milliseconds"], int)
+        transfer, _ = evidence(partial)
+        self.assertIn("piece verified", transfer)
+
+    def test_verify_catches_per_candidate_timeout_error_cleanly(self):
+        import subprocess
+        root, window = self._make_window()
+        try:
+            row = dict(candidate("inconclusive"), fileName="First", fileUrl="magnet:?xt=urn:btih:" + "a" * 40)
+            row["report"]["sample"]["Checked"] = 2
+            window.sessions = [row]
+            window.render(window.sessions)
+            window.check_network = Mock(return_value=None)
+            def fake_verify(rows, check_network, cancel_event=None, on_progress=None):
+                check_network()
+                raise subprocess.TimeoutExpired(cmd="healthchecker", timeout=33)
+            def immediate(label, task, finish, progress=None, on_error=None):
+                finish(task())
+            with patch.object(window, "run", side_effect=immediate), \
+                    patch("thc.ui.verify_best", side_effect=fake_verify):
+                window.verify()
+            self.assertTrue(window.used)
+            self.assertIn("Verification ended early", window.status.get())
+        finally:
+            self._cleanup(root, window)
+
+    def test_invalid_qbt_port_surfaces_error_without_crashing(self):
+        import os
+        with patch.dict(os.environ, {"QBT_PORT": "not-a-port"}):
+            root, window = self._make_window()
+        try:
+            self.assertIsNone(window.client)
+            self.assertIn("Invalid qBittorrent port", window.status.get())
+            window.query.insert(0, "debian")
+            with patch("companion.simpledialog.askstring") as prompt:
+                window.search()
+            prompt.assert_not_called()
+            self.assertIn("Invalid qBittorrent port", window.status.get())
+        finally:
+            self._cleanup(root, window)
+
+    def test_inspect_files_opens_scrollable_dialog_and_blocks_when_busy(self):
+        import tkinter as tk
+        from tkinter import ttk
+        root, window = self._make_window()
+        try:
+            row = {
+                "fileName": "Film",
+                "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40,
+                "siteUrl": "fixture",
+                "report": {
+                    "metadata_name": "film",
+                    "file_count": 2,
+                    "size": 2048,
+                    "piece_length": 1024,
+                    "eligible_trial_pieces": 2,
+                    "files": [{"path": "film.mkv", "length": 1536}, {"path": "notes.txt", "length": 512}],
+                    "sample": {"Maps": 1, "Checked": 1, "Active": 1, "Complete": 1, "Covered": 1},
+                    "pieces": 2,
+                },
+            }
+            window.render([row])
+            window.toggle_selection("0")
+            window.busy = True
+            with patch("companion.messagebox.showinfo") as info:
+                window.inspect_files()
+            info.assert_not_called()
+            self.assertIn("check is running", window.status.get().lower())
+            window.busy = False
+            with patch("companion.messagebox.showinfo") as info:
+                window.inspect_files()
+            info.assert_not_called()
+            dialogs = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]
+            self.assertEqual(len(dialogs), 1)
+            dialog = dialogs[0]
+            texts = [w for w in dialog.winfo_children() if isinstance(w, tk.Text)]
+            scrolls = [w for w in dialog.winfo_children() if isinstance(w, ttk.Scrollbar)]
+            if not texts:
+                for frame in dialog.winfo_children():
+                    if isinstance(frame, ttk.Frame):
+                        texts.extend(w for w in frame.winfo_children() if isinstance(w, tk.Text))
+                        scrolls.extend(w for w in frame.winfo_children() if isinstance(w, ttk.Scrollbar))
+            self.assertTrue(texts and scrolls)
+            content = texts[0].get("1.0", "end")
+            self.assertIn("2 KiB", content)
+            self.assertIn("1.5 KiB", content)
+            self.assertIn("512 B", content)
+            dialog.destroy()
+        finally:
+            self._cleanup(root, window)
+
+    def test_add_accepts_uppercase_schemes_and_does_not_mutate_shortlist_on_save_failure(self):
+        root, window = self._make_window()
+        try:
+            for url in ("MAGNET:?xt=urn:btih:" + "a" * 40, "HTTPS://example.com/a.torrent"):
+                row = {
+                    "fileName": "Release", "fileUrl": url, "siteUrl": "s",
+                    "report": {"hash": "a" * 40, "pieces": 1,
+                               "sample": {"Covered": 1, "Maps": 1, "Complete": 1, "Active": 1, "Checked": 1}},
+                }
+                window.shortlist = {
+                    "shortlist_version": 1, "query": "q", "chosen": None,
+                    "candidates": [row], "observations": [{}],
+                }
+                window.shortlist_path = "C:/nonexistent/shortlist.json"
+                window.render([row])
+                window.toggle_selection("0")
+                def immediate(label, task, finish, progress=None, on_error=None):
+                    finish(task())
+                with patch.object(window, "run", side_effect=immediate), \
+                        patch("thc.ui.add_result", return_value=b"Ok.") as adder, \
+                        patch("thc.ui.write_shortlist", side_effect=OSError("read-only")):
+                    window.add()
+                adder.assert_called_once()
+                self.assertIsNone(window.shortlist["chosen"])
+                self.assertIn("read-only", window.status.get())
+        finally:
+            self._cleanup(root, window)
+
+    def test_update_shortlist_preserves_sources_and_leaves_memory_unchanged_on_error(self):
+        root, window = self._make_window()
+        try:
+            src_a = {"fileName": "A", "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40, "siteUrl": "s1"}
+            src_b = {"fileName": "B", "fileUrl": "https://example.com/a.torrent", "siteUrl": "s2"}
+            window.shortlist = {
+                "shortlist_version": 1, "query": "q", "chosen": None,
+                "candidates": [src_a, src_b], "observations": [{}, {}],
+            }
+            window.shortlist_path = "C:/tmp/shortlist.json"
+            row = dict(candidate(""), fileName="A", fileUrl=src_a["fileUrl"],
+                       siteUrl="s1", checked_at="2026-01-01T00:00:00+00:00",
+                       sources=[src_a, src_b])
+            row["report"]["sample"]["Checked"] = 2
+            window.rows = [row]
+            with patch("thc.ui.write_shortlist", side_effect=OSError("disk full")):
+                window.update_shortlist()
+            self.assertEqual(window.shortlist["observations"], [{}, {}])
+            with patch("thc.ui.write_shortlist") as writer:
+                window.update_shortlist()
+            saved = writer.call_args.args[1]
+            self.assertEqual(saved["observations"][0]["sources"], [src_a, src_b])
+            self.assertEqual(saved["observations"][1]["sources"], [src_a, src_b])
+        finally:
+            self._cleanup(root, window)
+
+    def test_render_shows_tracker_column_human_size_and_handles_missing_keys(self):
+        root, window = self._make_window()
+        try:
+            row = {
+                "fileSize": 1572864,
+                "report": {
+                    "pieces": 4, "size": 1572864,
+                    "sample": {"Covered": 4, "Maps": 1, "Complete": 1, "Active": 1, "Checked": 1},
+                    "tracker_scrape": {"attempted": 2, "responded": 1, "best_seeders": 7, "best_leechers": 3},
+                },
+            }
+            window.render([row])
+            cols = window.table["columns"]
+            self.assertIn("tracker", cols)
+            values = window.table.item("0", "values")
+            tracker_idx = cols.index("tracker")
+            transfer_idx = cols.index("transfer")
+            availability_idx = cols.index("availability")
+            self.assertIn("1.5 MiB", values)
+            self.assertEqual(values[tracker_idx], "Tracker: 7 seed / 3 leech (1/2)")
+            self.assertNotIn("Tracker:", values[transfer_idx])
+            self.assertNotIn("Tracker:", values[availability_idx])
+        finally:
+            self._cleanup(root, window)
+
+    def test_compare_progress_drains_queue_and_renders_once_per_tick(self):
+        import queue
+        root, window = self._make_window()
+        try:
+            row = {"fileName": "A", "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40, "siteUrl": "s"}
+            window.render([row])
+            window.toggle_selection("0")
+            captured = {}
+            def capture_run(label, task, finish, progress=None, on_error=None):
+                captured["progress"] = progress
+            with patch.object(window, "run", side_effect=capture_run):
+                window.compare()
+            # Access queue via closure cells on captured progress function.
+            q_obj = next(c.cell_contents for c in captured["progress"].__closure__
+                         if isinstance(c.cell_contents, queue.Queue))
+            q_obj.put(([row], 1, 3))
+            q_obj.put(([row], 2, 3))
+            q_obj.put(([row], 3, 3))
+            with patch.object(window, "render") as mock_render:
+                captured["progress"]()
+            mock_render.assert_called_once()
+            self.assertIn("3 of 3", window.status.get())
+        finally:
+            self._cleanup(root, window)

@@ -663,13 +663,34 @@ def compare_candidates(selected, check_network, on_progress=None, workers=3, wor
 
 
 def verify_best(rows: list[dict], check_network, cancel_event=None, on_progress=None) -> None:
+    def parse_trial(output, elapsed_ms: int) -> dict:
+        trial = json.loads(output)
+        if not isinstance(trial, dict) or not isinstance(trial.get("Status"), str):
+            raise ValueError("Worker returned invalid trial response")
+        trial.setdefault("Milliseconds", elapsed_ms)
+        trial.setdefault("Requested", 0)
+        trial.setdefault("Detail", "")
+        return trial
+
+    def inconclusive_trial(exc: BaseException, elapsed_ms: int) -> dict:
+        return {
+            "Status": "inconclusive",
+            "Milliseconds": elapsed_ms,
+            "Requested": 0,
+            "Detail": str(exc),
+        }
+
     for row in trial_candidates(sorted(rows, key=rank, reverse=True)):
         if cancel_event is not None and cancel_event.is_set():
             break
         check_network()
+        started = time.monotonic()
         if cancel_event is None:
-            output, _ = row["process"].communicate("verify\n", timeout=33)
-            trial = json.loads(output)
+            try:
+                output, _ = row["process"].communicate("verify\n", timeout=33)
+                trial = parse_trial(output, round((time.monotonic() - started) * 1000))
+            except (subprocess.TimeoutExpired, TimeoutError, json.JSONDecodeError, ValueError, TypeError, OSError, RuntimeError) as exc:
+                trial = inconclusive_trial(exc, round((time.monotonic() - started) * 1000))
             row["trial"] = trial
             if on_progress:
                 on_progress(row)
@@ -677,7 +698,6 @@ def verify_best(rows: list[dict], check_network, cancel_event=None, on_progress=
                 break
             continue
 
-        started = time.monotonic()
         done = threading.Event()
         box: dict = {}
 
@@ -709,10 +729,18 @@ def verify_best(rows: list[dict], check_network, cancel_event=None, on_progress=
                 if on_progress:
                     on_progress(row)
                 return
+        elapsed_ms = round((time.monotonic() - started) * 1000)
         if "error" in box:
-            raise box["error"]
-        output, _ = box["value"]
-        trial = json.loads(output)
+            exc = box["error"]
+            if not isinstance(exc, (subprocess.TimeoutExpired, TimeoutError, ValueError, TypeError, OSError, RuntimeError)):
+                raise exc
+            trial = inconclusive_trial(exc, elapsed_ms)
+        else:
+            output, _ = box["value"]
+            try:
+                trial = parse_trial(output, elapsed_ms)
+            except (json.JSONDecodeError, ValueError, TypeError) as exc:
+                trial = inconclusive_trial(exc, elapsed_ms)
         row["trial"] = trial
         if on_progress:
             on_progress(row)
