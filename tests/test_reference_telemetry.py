@@ -257,3 +257,12 @@ class NativeObservationTests(unittest.TestCase):
                     with self.assertRaises(ValueError) as ctx:
                         observe(client, [{}], ["fixture"], "test", complete=True)
                 self.assertEqual(str(ctx.exception), expected_message)
+
+    def test_check_network_called_before_add_result(self):
+        client = Mock()
+        client.call.return_value = b"[]"
+        client.check_network.side_effect = ValueError("proxy enabled")
+        with patch("field_reference.add_result") as adder:
+            with self.assertRaisesRegex(ValueError, "proxy enabled"):
+                observe(client, [{}], ["fixture"], "test")
+        adder.assert_not_called()

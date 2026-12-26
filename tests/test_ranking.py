@@ -42,11 +42,14 @@ def _row(name="r", covered=4, pieces=4, maps=1, complete=1, active=2, trial_stat
 
 
 class PathsTests(unittest.TestCase):
-    def test_cache_dir_honors_env_override(self):
+    def test_cache_dir_honors_env_override_and_ignores_relative(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.dict(os.environ, {"THC_CACHE_DIR": tmp}):
                 self.assertEqual(paths.cache_dir(), Path(tmp))
                 self.assertEqual(paths.metadata_cache_dir(), Path(tmp) / "metadata")
+            with patch.dict(os.environ, {"THC_CACHE_DIR": "relative/cache"}):
+                self.assertNotEqual(paths.cache_dir(), Path("relative/cache"))
+                self.assertTrue(paths.cache_dir().is_absolute())
 
     def test_evict_metadata_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -57,26 +60,45 @@ class PathsTests(unittest.TestCase):
             subdir = cache / "keepdir"
             subdir.mkdir()
 
+            unrelated = cache / "notes.txt"
+            unrelated.write_bytes(b"keep")
+            nonhex_torrent = cache / "expired.torrent"
+            nonhex_torrent.write_bytes(b"keep")
+
             now = time.time()
-            expired = cache / "expired.torrent"
+            os.utime(nonhex_torrent, (now - 31 * 86400, now - 31 * 86400))
+
+            stale_tmp = cache / ".tmp-stale"
+            stale_tmp.write_bytes(b"tmp")
+            os.utime(stale_tmp, (now - 301, now - 301))
+
+            fresh_tmp = cache / ".tmp-fresh"
+            fresh_tmp.write_bytes(b"tmp")
+            os.utime(fresh_tmp, (now - 10, now - 10))
+
+            expired = cache / ("0" * 40 + ".torrent")
             expired.write_bytes(b"x" * 10)
             os.utime(expired, (now - 31 * 86400, now - 31 * 86400))
 
-            old = cache / "old.torrent"
+            old = cache / ("1" * 40 + ".torrent")
             old.write_bytes(b"a" * 60)
             os.utime(old, (now - 300, now - 300))
 
-            mid = cache / "mid.torrent"
+            mid = cache / ("2" * 40 + ".torrent")
             mid.write_bytes(b"b" * 60)
             os.utime(mid, (now - 200, now - 200))
 
-            new = cache / "new.torrent"
+            new = cache / ("3" * 40 + ".torrent")
             new.write_bytes(b"c" * 60)
             os.utime(new, (now - 100, now - 100))
 
             paths.evict_metadata_cache(cache, max_age_days=30, max_files=3, max_total_bytes=120)
             self.assertFalse(expired.exists())
             self.assertFalse(old.exists())
+            self.assertFalse(stale_tmp.exists())
+            self.assertTrue(fresh_tmp.exists())
+            self.assertTrue(unrelated.exists())
+            self.assertTrue(nonhex_torrent.exists())
             self.assertTrue(mid.exists())
             self.assertTrue(new.exists())
             self.assertTrue(subdir.is_dir())
@@ -145,6 +167,31 @@ class RankingHelpersTests(unittest.TestCase):
             add_result(client, row, stopped="true")
         client.call.assert_called_once()
 
+    def test_validate_safe_url_and_add_result_block_injection_and_http(self):
+        from thc.ranking import validate_safe_url
+
+        self.assertEqual(
+            validate_safe_url("https://example.com/a.torrent", ("https", "magnet")),
+            "https://example.com/a.torrent",
+        )
+        bad_urls = (
+            "http://example.com/a.torrent",
+            "https://example.com/a.torrent\nhttp://127.0.0.1/evil.torrent",
+            "magnet:?xt=urn:btih:" + "a" * 40 + "\nhttp://127.0.0.1/evil.torrent",
+            "https://example.com/a.torrent\r\nfoo",
+            "https://example.com/a torrent",
+            "https://example.com/a.torrent#frag",
+            "https://example.com/a\x00.torrent",
+        )
+        for bad in bad_urls:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    validate_safe_url(bad, ("https", "magnet"))
+                client = Mock()
+                with self.assertRaises(ValueError):
+                    add_result(client, {"fileUrl": bad}, stopped="true")
+                client.call.assert_not_called()
+
 
 class ShortlistValidationTests(unittest.TestCase):
     def _valid_case(self):
@@ -201,12 +248,52 @@ class ShortlistValidationTests(unittest.TestCase):
             c6["candidates"][0]["fileUrl"] = "ftp://bad.invalid/a"
             bad_cases.append(c6)
 
+            c7 = self._valid_case()
+            c7["candidates"][0]["fileUrl"] = "http://example.com/a.torrent"
+            bad_cases.append(c7)
+
+            c8 = self._valid_case()
+            c8["candidates"][0]["fileUrl"] = "magnet:?xt=urn:btih:" + "a" * 40 + "\nhttp://127.0.0.1/x"
+            bad_cases.append(c8)
+
+            c9 = self._valid_case()
+            c9["query"] = 123
+            bad_cases.append(c9)
+
+            c10 = self._valid_case()
+            c10["candidates"][0]["fileName"] = "x" * 4097
+            bad_cases.append(c10)
+
+            c11 = self._valid_case()
+            c11["candidates"][0]["siteUrl"] = "s" * 4097
+            bad_cases.append(c11)
+
             for idx, case in enumerate(bad_cases):
                 with self.subTest(idx=idx):
                     p = Path(tmp) / f"bad-{idx}.json"
                     p.write_text(json.dumps(case), encoding="utf-8")
                     with self.assertRaises(ValueError):
                         read_shortlist(p)
+
+    def test_comparison_input_strips_peer_and_redacts_ip_port_detail(self):
+        from thc.shortlist import comparison_input
+
+        row = {
+            "fileName": "r",
+            "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40,
+            "trial": {
+                "Status": "inconclusive",
+                "Peer": "89.10.73.132:51413",
+                "Detail": "timed out talking to 192.168.31.84:6881 and [2001:db8::1]:6882",
+            },
+        }
+        exported = comparison_input([row], "q")
+        trial = exported["observations"][0]["trial"]
+        self.assertNotIn("Peer", trial)
+        self.assertNotIn("192.168.31.84", trial["Detail"])
+        self.assertNotIn("2001:db8::1", trial["Detail"])
+        # Original caller dict is untouched.
+        self.assertEqual(row["trial"]["Peer"], "89.10.73.132:51413")
 
     def test_observation_age_formats_naive_and_multiday(self):
         now = datetime.now(timezone.utc)

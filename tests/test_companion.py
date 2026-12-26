@@ -312,6 +312,7 @@ class WindowBehaviorTests(unittest.TestCase):
                 # Second background job runs login + search after prompt.
                 self._wait_idle(root, window)
             self.assertEqual(ask.call_count, 2)
+            self.assertIn("http://127.0.0.1:8080", ask.call_args_list[0].args[0] + " " + ask.call_args_list[0].args[1])
             self.assertIn("(showing first 500 results)", window.status.get())
         finally:
             self._cleanup(root, window)
@@ -585,5 +586,42 @@ class WindowBehaviorTests(unittest.TestCase):
                 captured["progress"]()
             mock_render.assert_called_once()
             self.assertIn("3 of 3", window.status.get())
+        finally:
+            self._cleanup(root, window)
+
+    def test_add_blocks_http_and_newline_injection_and_stale_keys_include_torrent_fields(self):
+        from thc.ui import _STALE_COMPARE_KEYS
+        for key in ("_torrent_bytes", "_torrent_sources", "sources"):
+            self.assertIn(key, _STALE_COMPARE_KEYS)
+        root, window = self._make_window()
+        try:
+            for bad_url in (
+                "http://example.com/a.torrent",
+                "magnet:?xt=urn:btih:" + "a" * 40 + "\nhttp://127.0.0.1/evil",
+            ):
+                row = {"fileName": "Bad", "fileUrl": bad_url, "siteUrl": "s"}
+                window.choices.clear()
+                window.render([row])
+                window.toggle_selection("0")
+                with patch("thc.ui.add_result", side_effect=AssertionError("must not call add_result")):
+                    window.add()
+                self.assertEqual(window.status.get(), "Unsupported download link.")
+        finally:
+            self._cleanup(root, window)
+
+    def test_save_comparison_uses_write_atomic(self):
+        import tempfile
+        root, window = self._make_window()
+        try:
+            row = {"fileName": "A", "fileUrl": "magnet:?xt=urn:btih:" + "a" * 40, "siteUrl": "s"}
+            window.render([row])
+            window.toggle_selection("0")
+            with tempfile.TemporaryDirectory() as tmp:
+                dest = str(Path(tmp) / "comp.json")
+                with patch("companion.filedialog.asksaveasfilename", return_value=dest), \
+                        patch("thc.ui.paths.write_atomic") as atomic:
+                    window.save_comparison()
+                atomic.assert_called_once()
+                self.assertEqual(atomic.call_args.args[0], Path(dest))
         finally:
             self._cleanup(root, window)

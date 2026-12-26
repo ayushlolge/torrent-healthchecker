@@ -17,6 +17,10 @@ from live_smoke import run_workflows
 
 
 class ShortlistTests(unittest.TestCase):
+    def tearDown(self):
+        import gc
+        gc.collect()
+
     def test_real_widgets_save_reopen_recheck_and_remember_choice(self):
         root = tk.Tk()
         root.withdraw()

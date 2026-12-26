@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import stat
 import tempfile
 import time
@@ -9,13 +10,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / ("healthchecker.exe" if os.name == "nt" else "healthchecker")
+_HEX40_TORRENT_RE = re.compile(r"^[0-9a-f]{40}\.torrent$")
+_STALE_TMP_SECONDS = 300
 
 
 def cache_dir() -> Path:
-    """Return the platform cache directory, honoring THC_CACHE_DIR when non-empty."""
+    """Return the platform cache directory, honoring absolute THC_CACHE_DIR when non-empty."""
     custom = os.environ.get("THC_CACHE_DIR", "")
     if custom:
-        return Path(custom)
+        candidate = Path(custom)
+        if candidate.is_absolute():
+            return candidate
     if os.name == "nt":
         local_app_data = os.environ.get("LOCALAPPDATA", "")
         base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
@@ -55,16 +60,28 @@ def evict_metadata_cache(
 
     for entry in entries:
         full_path = entry.path
+        name = entry.name
+        is_torrent = bool(_HEX40_TORRENT_RE.fullmatch(name))
+        is_tmp = name.startswith(".tmp-")
+        if not is_torrent and not is_tmp:
+            continue
         try:
             info = os.lstat(full_path)
-        except FileNotFoundError:
+        except OSError:
             continue
         if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+            continue
+        if is_tmp:
+            if (now - info.st_mtime) > _STALE_TMP_SECONDS:
+                try:
+                    os.unlink(full_path)
+                except OSError:
+                    pass
             continue
         if max_age_days > 0 and (now - info.st_mtime) > max_age_seconds:
             try:
                 os.unlink(full_path)
-            except FileNotFoundError:
+            except OSError:
                 pass
             continue
         kept.append((info.st_mtime, full_path, info.st_size))
@@ -77,7 +94,7 @@ def evict_metadata_cache(
             break
         try:
             os.unlink(full_path)
-        except FileNotFoundError:
+        except OSError:
             pass
         count -= 1
         total_bytes -= size
@@ -86,7 +103,7 @@ def evict_metadata_cache(
 def write_atomic(path: Path, data: bytes) -> None:
     """Write bytes atomically via temp file in same directory, flush + fsync, replace."""
     destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     temporary: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(

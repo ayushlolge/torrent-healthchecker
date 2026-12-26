@@ -23,8 +23,8 @@ def compared_fixture(folder, reverse=False):
     info = b"d6:lengthi4e4:name4:test12:piece lengthi4e6:pieces20:" + digest + b"e"
     key = hashlib.sha1(info).hexdigest()
     torrent = b"d4:info" + info + b"e"
-    tracker = "http://127.0.0.1:1/announce"
-    seed = "http://127.0.0.1:1/test"
+    tracker = "https://tracker.invalid/announce"
+    seed = "https://seed.invalid/test"
     magnet = "magnet:?" + urlencode([("xt","urn:btih:"+key),("tr",tracker),("ws",seed)])
     rows = [{"fileName":"magnet result","fileUrl":magnet},
             {"fileName":"provider result","fileUrl":"https://provider.invalid/current.torrent"}]
@@ -41,7 +41,7 @@ def compared_fixture(folder, reverse=False):
     worker = Mock()
     worker.identify.side_effect = lambda magnet="", torrent="", timeout=10: key
     worker.start_session.side_effect = lambda row, args: dict(row, report=report, process=handle)
-    with patch.dict("os.environ", {"THC_CACHE_DIR": str(Path(folder))}), patch("thc.worker_client.build_opener", return_value=opener):
+    with patch.dict("os.environ", {"THC_CACHE_DIR": str(Path(folder))}), patch("thc.worker_client.fetch_public_https_torrent", return_value=torrent):
         (Path(folder) / "metadata").mkdir(exist_ok=True)
         (Path(folder) / "metadata" / (key + ".torrent")).write_bytes(torrent)
         result, metrics = companion.compare_candidates(rows, lambda: None, worker=worker)
@@ -62,7 +62,7 @@ class SourceMergeTests(unittest.TestCase):
             row = {"fileUrl": links[0], "report": {"hash": key},
                    "sources": [{"fileUrl": link} for link in links]}
             client = Mock()
-            with patch("thc.worker_client.build_opener", side_effect=AssertionError("provider refetched")):
+            with patch("thc.worker_client.fetch_public_https_torrent", side_effect=AssertionError("provider refetched")):
                 companion.add_result(client, row, stopped="true")
             self.assertEqual(client.call.call_count, 1)
             sent = parse_qs(urlsplit(client.call.call_args.kwargs["urls"]).query)
@@ -94,7 +94,7 @@ class SourceMergeTests(unittest.TestCase):
                 self.assertNotIn(tracker.encode(),row["_torrent_bytes"])
                 self.assertNotIn(seed.encode(),row["_torrent_bytes"])
                 client = Mock()
-                with patch("thc.worker_client.build_opener",side_effect=AssertionError("provider refetched during add")):
+                with patch("thc.worker_client.fetch_public_https_torrent",side_effect=AssertionError("provider refetched during add")):
                     companion.add_result(client,row,stopped="true")
                 metadata = client.add_metadata.call_args.args[0]
                 self.assertIn(b"4:info"+info,metadata)
@@ -102,6 +102,58 @@ class SourceMergeTests(unittest.TestCase):
                 self.assertIn(seed.encode(),metadata)
                 client.call.assert_not_called()
                 self.assertEqual(client.add_metadata.call_args.kwargs,{"stopped":"true"})
+
+
+class PluginSecurityTests(unittest.TestCase):
+    def _load_plugin(self):
+        import importlib.util
+        import types
+
+        fake_np = types.SimpleNamespace(prettyPrinter=Mock())
+        with patch.dict(sys.modules, {"novaprinter": fake_np}):
+            spec = importlib.util.spec_from_file_location("healthchecker_plugin", _ROOT / "plugin" / "healthchecker.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        return mod
+
+    def test_fetch_restricts_url_and_blocks_redirects_and_enforces_deadline(self):
+        mod = self._load_plugin()
+        for bad in (
+            "http://cdimage.debian.org/debian-cd/current/amd64/bt-cd/",
+            "https://evil.invalid/debian-cd/current/amd64/bt-cd/",
+            "https://cdimage.debian.org/other/",
+            "https://cdimage.debian.org/debian-cd/current/amd64/bt-cd/#frag",
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    mod.fetch(bad, 1024)
+
+        self.assertIsNone(mod._NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://evil.invalid"))
+
+        class SlowResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, n):
+                clock[0] += 0.6
+                return b"a"
+
+        clock = [0.0]
+        fake_opener = Mock()
+        fake_opener.open.return_value = SlowResp()
+        with patch.object(mod, "build_opener", return_value=fake_opener), \
+                patch.object(mod.time, "monotonic", side_effect=lambda: clock[0]):
+            with self.assertRaises(TimeoutError):
+                mod.fetch(mod.INDEX, 1024, deadline_seconds=1.0)
+
+        listing = mod.Listing()
+        for i in range(1200):
+            listing.handle_starttag("a", [("href", f"debian-{i}.iso.torrent")])
+        listing.handle_starttag("a", [("href", "debian-0.iso.torrent")])
+        self.assertEqual(len(listing.files), 1000)
 
 
 def run_client_fixture(client, folder):

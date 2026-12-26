@@ -31,6 +31,12 @@ class _BlockingStdout:
         self._done.wait(2)
         raise StopIteration
 
+    def readline(self, size=-1):
+        try:
+            return self.__next__()
+        except StopIteration:
+            return ""
+
     def close(self):
         self._done.set()
 
@@ -195,6 +201,18 @@ class WorkerUnitTests(unittest.TestCase):
                 self.assertIn("TAILMARKER", str(ctx.exception))
                 self.assertLessEqual(len(worker._stderr_tail), 4096)
 
+    def test_read_rejects_oversize_line_without_newline(self):
+        worker = CheckerWorker(Path("unused"))
+        oversize = "a" * (1 << 20)
+        proc = _FakePipeProc(stdout_lines=[oversize])
+        proc.poll = lambda: None
+        with patch("thc.worker_client.subprocess.Popen", return_value=proc):
+            _, fut = worker.request("identify", magnet="m")
+            with self.assertRaises(RuntimeError) as ctx:
+                fut.result(timeout=2)
+        self.assertTrue(proc.terminated)
+        self.assertIn("exceeds limit", str(ctx.exception))
+
     def test_identify_rejects_non_40_hex_hash(self):
         worker = CheckerWorker(Path("unused"))
         future = Mock()
@@ -303,7 +321,7 @@ class MetadataProbeTests(unittest.TestCase):
             client = Mock()
             client.call.side_effect = lambda route, **kw: (
                 b"[]" if route == "torrents/info"
-                else b"d4:infodee" if route == "torrents/saveMetadata"
+                else b"d8:announce17:http://evil.local4:infodee" if route == "torrents/saveMetadata"
                 else b""
             )
             client.check_network.return_value = None
@@ -328,6 +346,8 @@ class MetadataProbeTests(unittest.TestCase):
             self.assertEqual(samples[1]["report"], {"pieces": 1})
             handle.terminate.assert_called_once()
             self.assertEqual(evict.call_count, 2)
+            cached_a = cache_dir / "metadata" / ("a" * 40 + ".torrent")
+            self.assertEqual(cached_a.read_bytes(), b"d4:infodee")
 
             # Invalid hash rejected before writing cache file.
             client.call.side_effect = lambda route, **kw: (

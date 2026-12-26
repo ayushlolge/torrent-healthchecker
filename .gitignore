@@ -8,3 +8,13 @@
 __pycache__/
 .pytest_cache/
 /.superpowers/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.ini
+*.log
+.healthchecker-cache/
+torrent-shortlist*.json
+torrent-comparison*.json

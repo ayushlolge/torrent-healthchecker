@@ -46,3 +46,9 @@ class MetadataCacheTests(unittest.TestCase):
                 args, actual = prepare_candidate({"fileUrl": source}, folder, 0)
                 self.assertEqual(actual, key)
                 self.assertEqual(args, ["-magnet", source])
+
+                # Extra outer key (e.g., poisoned announce) must be rejected.
+                cached.write_bytes(b"d8:announce17:http://evil.local4:info" + info + b"e")
+                args, actual = prepare_candidate({"fileUrl": source}, folder, 2)
+                self.assertEqual(actual, key)
+                self.assertEqual(args, ["-magnet", source])

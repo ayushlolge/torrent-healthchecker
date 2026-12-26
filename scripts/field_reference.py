@@ -41,6 +41,7 @@ def observe(client, selected, hashes, folder, *, complete=False, window=REFERENC
     # The caller owns an empty test profile. Never manipulate an existing download.
     if json.loads(client.call("torrents/info")):
         raise ValueError("Reference test requires an empty temporary profile")
+    client.check_network()
     origin = decision_started if decision_started is not None else time.monotonic()
     folder = Path(folder)
     observed = {key: {"first_piece_seconds": None, "completed_seconds": None}

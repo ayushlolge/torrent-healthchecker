@@ -1,8 +1,13 @@
 """Local JSON pipe transport (v1) and comparison orchestration for the Go worker."""
 from __future__ import annotations
 
+import ipaddress
 import json
+import os
 import re
+import socket
+import ssl
+import stat
 import subprocess
 import tempfile
 import threading
@@ -10,10 +15,9 @@ import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.request import ProxyHandler, build_opener
+from urllib.parse import urlsplit
 
 from . import paths
-from .qbt_client import NoRedirect
 from .ranking import (
     merged_metadata,
     normalize_url_scheme,
@@ -25,8 +29,456 @@ from .ranking import (
 merge_metadata = merged_metadata
 
 _HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+_STATUS_LINE_RE = re.compile(rb"^HTTP/1\.[01] (\d{3})(?: .*)?$")
 _STDERR_TAIL_BYTES = 4096
 _MAX_TORRENT_BYTES = 2 << 20
+_MAX_WORKER_LINE_BYTES = 1 << 20
+_MAX_HEADER_BYTES = 64 << 10
+_MAX_CHUNK_LINE_BYTES = 4096
+_MAX_BENCODE_DEPTH = 64
+
+_NON_PUBLIC_V4 = tuple(
+    ipaddress.ip_network(cidr)
+    for cidr in (
+        "0.0.0.0/8",
+        "100.64.0.0/10",
+        "192.0.0.0/24",
+        "192.0.2.0/24",
+        "198.18.0.0/15",
+        "198.51.100.0/24",
+        "203.0.113.0/24",
+        "240.0.0.0/4",
+    )
+)
+_IPV6_GLOBAL_UNICAST = ipaddress.ip_network("2000::/3")
+_NON_PUBLIC_V6 = tuple(
+    ipaddress.ip_network(cidr)
+    for cidr in (
+        "2001::/32",
+        "2001:2::/48",
+        "2001:3::/32",
+        "2001:10::/28",
+        "2001:20::/28",
+        "2001:30::/28",
+        "2001:db8::/32",
+        "2002::/16",
+        "3fff::/20",
+    )
+)
+
+
+def is_public_unicast(ip_str: str) -> bool:
+    """Return True iff ip_str is a globally routable public unicast address."""
+    if not isinstance(ip_str, str) or not ip_str:
+        return False
+    try:
+        addr = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.scope_id is not None:
+            return False
+        if addr.ipv4_mapped is not None:
+            addr = addr.ipv4_mapped
+    if (
+        not addr.is_global
+        or addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_unspecified
+        or addr.is_reserved
+    ):
+        return False
+    if isinstance(addr, ipaddress.IPv4Address):
+        return not any(addr in net for net in _NON_PUBLIC_V4)
+    return addr in _IPV6_GLOBAL_UNICAST and not any(addr in net for net in _NON_PUBLIC_V6)
+
+
+def _read_bencode_int_prefix(data: bytes, pos: int, end_byte: int) -> tuple[int, int] | None:
+    end = data.find(bytes([end_byte]), pos)
+    if end == -1 or end == pos:
+        return None
+    raw = data[pos:end]
+    if not raw.isdigit():
+        return None
+    if len(raw) > 1 and raw[0:1] == b"0":
+        return None
+    return int(raw), end + 1
+
+
+def _skip_bencode(data: bytes, start: int, max_depth: int = _MAX_BENCODE_DEPTH) -> int | None:
+    """Iteratively advance past one well-formed bencode item; return end offset or None."""
+    n = len(data)
+    # Stack entries: (kind, seen_keys_or_none, expecting_key)
+    # kind is 'l' or 'd'.
+    stack: list[list] = []
+    pos = start
+    while True:
+        if stack and stack[-1][0] == "d" and stack[-1][2]:
+            if pos >= n:
+                return None
+            if data[pos : pos + 1] == b"e":
+                pos += 1
+                stack.pop()
+                if not stack:
+                    return pos
+                continue
+            parsed_len = _read_bencode_int_prefix(data, pos, ord(":"))
+            if parsed_len is None:
+                return None
+            length, pos = parsed_len
+            if pos + length > n:
+                return None
+            key = data[pos : pos + length]
+            pos += length
+            if key in stack[-1][1]:
+                return None
+            stack[-1][1].add(key)
+            stack[-1][2] = False
+        elif stack and stack[-1][0] == "l":
+            if pos >= n:
+                return None
+            if data[pos : pos + 1] == b"e":
+                pos += 1
+                stack.pop()
+                if not stack:
+                    return pos
+                continue
+
+        if pos >= n:
+            return None
+        tag = data[pos : pos + 1]
+        if tag == b"i":
+            pos += 1
+            end = data.find(b"e", pos)
+            if end == -1 or end == pos:
+                return None
+            raw = data[pos:end]
+            if raw.startswith(b"-"):
+                digits = raw[1:]
+                if not digits or not digits.isdigit() or digits.startswith(b"0"):
+                    return None
+            else:
+                if not raw.isdigit() or (len(raw) > 1 and raw.startswith(b"0")):
+                    return None
+            pos = end + 1
+        elif tag == b"l":
+            if len(stack) >= max_depth:
+                return None
+            pos += 1
+            stack.append(["l", None, False])
+            continue
+        elif tag == b"d":
+            if len(stack) >= max_depth:
+                return None
+            pos += 1
+            stack.append(["d", set(), True])
+            continue
+        elif b"0" <= tag <= b"9":
+            parsed_len = _read_bencode_int_prefix(data, pos, ord(":"))
+            if parsed_len is None:
+                return None
+            length, pos = parsed_len
+            if pos + length > n:
+                return None
+            pos += length
+        else:
+            return None
+
+        if stack and stack[-1][0] == "d":
+            stack[-1][2] = True
+        if not stack:
+            return pos
+
+
+def _parse_top_level_dict_spans(data: bytes) -> dict[bytes, tuple[int, int]] | None:
+    """Return {key: (val_start, val_end)} for a well-formed bencoded top-level dict."""
+    n = len(data)
+    if n < 2 or data[0:1] != b"d":
+        return None
+    spans: dict[bytes, tuple[int, int]] = {}
+    pos = 1
+    while pos < n:
+        if data[pos : pos + 1] == b"e":
+            return spans if pos + 1 == n else None
+        parsed_len = _read_bencode_int_prefix(data, pos, ord(":"))
+        if parsed_len is None:
+            return None
+        length, pos = parsed_len
+        if pos + length > n:
+            return None
+        key = data[pos : pos + length]
+        pos += length
+        if key in spans:
+            return None
+        val_start = pos
+        val_end = _skip_bencode(data, val_start)
+        if val_end is None:
+            return None
+        spans[key] = (val_start, val_end)
+        pos = val_end
+    return None
+
+
+def _top_level_dict_keys(data: bytes) -> set[bytes] | None:
+    spans = _parse_top_level_dict_spans(data)
+    return set(spans.keys()) if spans is not None else None
+
+
+def extract_minimal_torrent(data: bytes) -> bytes:
+    """Validate bencode structure and return a minimal torrent containing only the info dict."""
+    spans = _parse_top_level_dict_spans(data)
+    if spans is None or b"info" not in spans:
+        raise ValueError("Invalid torrent metadata: missing or malformed info dict")
+    val_start, val_end = spans[b"info"]
+    if data[val_start : val_start + 1] != b"d":
+        raise ValueError("Invalid torrent metadata: info entry must be a dictionary")
+    return b"d4:info" + data[val_start:val_end] + b"e"
+
+
+def _read_exact_with_deadline(sock, buf: bytearray, count: int, max_bytes: int, remaining) -> bytes:
+    if count > max_bytes:
+        raise ValueError("Torrent metadata exceeds 2 MiB")
+    while len(buf) < count:
+        sock.settimeout(remaining())
+        chunk = sock.recv(min(16384, max(4096, count - len(buf))))
+        if not chunk:
+            raise ValueError("Truncated HTTP response body")
+        buf.extend(chunk)
+    out = bytes(buf[:count])
+    del buf[:count]
+    return out
+
+
+def _read_chunked_body(sock, initial: bytes, max_bytes: int, remaining) -> bytes:
+    buf = bytearray(initial)
+    decoded = bytearray()
+    max_raw = max_bytes + _MAX_HEADER_BYTES
+    raw_seen = len(buf)
+
+    def fill() -> None:
+        nonlocal raw_seen
+        sock.settimeout(remaining())
+        chunk = sock.recv(16384)
+        if not chunk:
+            raise ValueError("Truncated chunked HTTP response")
+        raw_seen += len(chunk)
+        if raw_seen > max_raw:
+            raise ValueError("Torrent metadata exceeds 2 MiB")
+        buf.extend(chunk)
+
+    while True:
+        while True:
+            idx = buf.find(b"\r\n")
+            if idx != -1:
+                break
+            if len(buf) > _MAX_CHUNK_LINE_BYTES:
+                raise ValueError("HTTP chunk header exceeds limit")
+            fill()
+        size_line = bytes(buf[:idx]).split(b";", 1)[0].strip()
+        del buf[: idx + 2]
+        if not size_line or not all(ch in b"0123456789abcdefABCDEF" for ch in size_line):
+            raise ValueError("Invalid HTTP chunk size")
+        size = int(size_line, 16)
+        if size == 0:
+            # Consume optional trailers ending in an empty CRLF line.
+            trailer_bytes = 0
+            while True:
+                while True:
+                    idx = buf.find(b"\r\n")
+                    if idx != -1:
+                        break
+                    trailer_bytes += len(buf)
+                    if trailer_bytes > _MAX_HEADER_BYTES:
+                        raise ValueError("HTTP trailer exceeds limit")
+                    fill()
+                line = bytes(buf[:idx])
+                del buf[: idx + 2]
+                trailer_bytes += len(line) + 2
+                if trailer_bytes > _MAX_HEADER_BYTES:
+                    raise ValueError("HTTP trailer exceeds limit")
+                if not line:
+                    return bytes(decoded)
+        if len(decoded) + size > max_bytes:
+            raise ValueError("Torrent metadata exceeds 2 MiB")
+        need = size + 2
+        while len(buf) < need:
+            fill()
+        if buf[size : size + 2] != b"\r\n":
+            raise ValueError("Malformed HTTP chunk terminator")
+        decoded.extend(buf[:size])
+        del buf[:need]
+
+
+def fetch_public_https_torrent(
+    url: str,
+    max_bytes: int = _MAX_TORRENT_BYTES,
+    deadline_seconds: float = 8.0,
+) -> bytes:
+    """Fetch an HTTPS torrent directly from validated public unicast IPs with a wall-clock deadline."""
+    if not isinstance(url, str) or not url:
+        raise ValueError("Expected a direct HTTPS torrent link")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch in (" ", "\t") for ch in url):
+        raise ValueError("URL contains disallowed control or whitespace characters")
+    if "#" in url:
+        raise ValueError("URL fragments are not allowed")
+    parsed = urlsplit(url)
+    if parsed.scheme.lower() != "https":
+        raise ValueError("Expected a direct HTTPS torrent link")
+    host = parsed.hostname
+    if not host:
+        raise ValueError("URL is missing a hostname")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("URL credentials are not allowed")
+    if parsed.fragment != "":
+        raise ValueError("URL fragments are not allowed")
+    port = parsed.port
+    if port is None:
+        port = 443
+    elif not 1 <= port <= 65535:
+        raise ValueError("URL port is out of range")
+
+    target = parsed.path or "/"
+    if not target.startswith("/"):
+        raise ValueError("Invalid URL path")
+    if parsed.query:
+        target += "?" + parsed.query
+    host_header = f"[{host}]" if ":" in host else host
+    if port != 443:
+        host_header = f"{host_header}:{port}"
+    try:
+        request_bytes = (
+            f"GET {target} HTTP/1.1\r\n"
+            f"Host: {host_header}\r\n"
+            "User-Agent: torrent-healthchecker\r\n"
+            "Accept-Encoding: identity\r\n"
+            "Connection: close\r\n"
+            "\r\n"
+        ).encode("ascii")
+    except UnicodeEncodeError as exc:
+        raise ValueError("HTTPS URL must contain only ASCII characters") from exc
+
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not infos:
+        raise ValueError(f"Host did not resolve to any addresses: {host}")
+    ips: list[str] = []
+    for info in infos:
+        ip_str = info[4][0]
+        if not is_public_unicast(ip_str):
+            raise ValueError(f"Refusing to connect to non-public address for {host}")
+        if ip_str not in ips:
+            ips.append(ip_str)
+
+    deadline = time.monotonic() + deadline_seconds
+
+    def remaining() -> float:
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            raise TimeoutError("HTTPS fetch exceeded deadline")
+        return rem
+
+    raw_sock = None
+    last_err: OSError | None = None
+    for ip_str in ips:
+        try:
+            raw_sock = socket.create_connection((ip_str, port), timeout=remaining())
+            break
+        except TimeoutError:
+            raise
+        except OSError as exc:
+            last_err = exc
+    if raw_sock is None:
+        raise last_err if last_err is not None else OSError(f"Could not connect to {host}")
+
+    ssl_ctx = ssl.create_default_context()
+    ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    try:
+        raw_sock.settimeout(remaining())
+        tls_sock = ssl_ctx.wrap_socket(raw_sock, server_hostname=host)
+    except BaseException:
+        try:
+            raw_sock.close()
+        except OSError:
+            pass
+        raise
+
+    with tls_sock:
+        tls_sock.settimeout(remaining())
+        tls_sock.sendall(request_bytes)
+        buf = bytearray()
+        while True:
+            sep = buf.find(b"\r\n\r\n")
+            if sep != -1:
+                break
+            if len(buf) > _MAX_HEADER_BYTES:
+                raise ValueError("HTTP response headers exceed limit")
+            tls_sock.settimeout(remaining())
+            chunk = tls_sock.recv(4096)
+            if not chunk:
+                raise ValueError("Incomplete HTTP response headers")
+            buf.extend(chunk)
+        if sep > _MAX_HEADER_BYTES:
+            raise ValueError("HTTP response headers exceed limit")
+
+        header_block = bytes(buf[:sep])
+        body_start = bytes(buf[sep + 4 :])
+        lines = header_block.split(b"\r\n")
+        status_match = _STATUS_LINE_RE.match(lines[0])
+        if not status_match:
+            raise ValueError("Malformed HTTP status line")
+        status_code = int(status_match.group(1))
+        if 300 <= status_code < 400:
+            raise ValueError(f"Redirects are not allowed (HTTP {status_code})")
+        if status_code != 200:
+            raise ValueError(f"Unexpected HTTP status {status_code}")
+
+        content_length: int | None = None
+        is_chunked = False
+        for line in lines[1:]:
+            if not line or line[0:1] in (b" ", b"\t") or b":" not in line:
+                raise ValueError("Malformed HTTP header line")
+            name_raw, val_raw = line.split(b":", 1)
+            name = name_raw.decode("ascii").lower()
+            value = val_raw.decode("latin-1").strip()
+            if name == "content-encoding":
+                if value.lower() != "identity":
+                    raise ValueError(f"Unsupported Content-Encoding: {value}")
+            elif name == "transfer-encoding":
+                if value.lower() != "chunked" or is_chunked:
+                    raise ValueError(f"Unsupported Transfer-Encoding: {value}")
+                is_chunked = True
+            elif name == "content-length":
+                if not value.isascii() or not value.isdigit():
+                    raise ValueError("Malformed Content-Length header")
+                parsed_len = int(value)
+                if content_length is not None and content_length != parsed_len:
+                    raise ValueError("Conflicting Content-Length headers")
+                if parsed_len > max_bytes:
+                    raise ValueError("Torrent metadata exceeds 2 MiB")
+                content_length = parsed_len
+
+        if is_chunked and content_length is not None:
+            raise ValueError("Invalid HTTP response with both Transfer-Encoding and Content-Length")
+        if is_chunked:
+            return _read_chunked_body(tls_sock, body_start, max_bytes, remaining)
+        if content_length is not None:
+            if len(body_start) > content_length:
+                raise ValueError("Unexpected extra bytes after Content-Length")
+            return _read_exact_with_deadline(tls_sock, bytearray(body_start), content_length, max_bytes, remaining)
+
+        if len(body_start) > max_bytes:
+            raise ValueError("Torrent metadata exceeds 2 MiB")
+        body = bytearray(body_start)
+        while True:
+            tls_sock.settimeout(remaining())
+            chunk = tls_sock.recv(16384)
+            if not chunk:
+                break
+            if len(body) + len(chunk) > max_bytes:
+                raise ValueError("Torrent metadata exceeds 2 MiB")
+            body.extend(chunk)
+        return bytes(body)
 
 
 def close_proc(proc) -> None:
@@ -112,7 +564,12 @@ class CheckerWorker:
     def _read(self, proc) -> None:
         protocol_error: BaseException | None = None
         try:
-            for line in proc.stdout:
+            while True:
+                line = proc.stdout.readline(_MAX_WORKER_LINE_BYTES)
+                if not line:
+                    break
+                if len(line) >= _MAX_WORKER_LINE_BYTES and not line.endswith("\n"):
+                    raise ValueError("Worker response line exceeds limit")
                 message = json.loads(line)
                 if not isinstance(message, dict):
                     raise ValueError("Worker response must be a JSON object")
@@ -401,9 +858,8 @@ def prepare_candidate(row: dict, folder, number: int, worker: CheckerWorker | No
     elif scheme == "magnet":
         args = ["-magnet", url]
     elif scheme == "https":
-        # Keep the local API cookie jar completely separate from providers.
-        with build_opener(ProxyHandler({}), NoRedirect()).open(url, timeout=6) as reply:
-            data = reply.read(_MAX_TORRENT_BYTES + 1)
+        # Fetch directly from validated public IPs with TLS >= 1.2 and a wall-clock deadline.
+        data = fetch_public_https_torrent(url, max_bytes=_MAX_TORRENT_BYTES)
         if len(data) > _MAX_TORRENT_BYTES:
             raise ValueError("Torrent metadata exceeds 2 MiB")
         path = Path(folder) / f"{number}.torrent"
@@ -415,13 +871,10 @@ def prepare_candidate(row: dict, folder, number: int, worker: CheckerWorker | No
     key = _identify_args(args, worker=worker)
     if scheme == "magnet" and "-torrent" not in args:
         cached = paths.metadata_cache_dir() / (key + ".torrent")
-        if cached.is_file() and cached.stat().st_size <= _MAX_TORRENT_BYTES:
+        data = _read_validated_cached_torrent(cached)
+        if data is not None:
             # Pin the bytes across identification, sampling and adding to the client.
             path = Path(folder) / f"{number}.torrent"
-            with cached.open("rb") as cache_file:
-                data = cache_file.read(_MAX_TORRENT_BYTES + 1)
-            if len(data) > _MAX_TORRENT_BYTES:
-                return args, key
             path.write_bytes(data)
             with_metadata = args + ["-torrent", str(path)]
             try:
@@ -431,6 +884,42 @@ def prepare_candidate(row: dict, folder, number: int, worker: CheckerWorker | No
             if validated_key == key:
                 args = with_metadata
     return args, key
+
+
+def _read_validated_cached_torrent(cached: Path) -> bytes | None:
+    """Safely read a regular cached .torrent file containing only the outer 'info' key."""
+    try:
+        lstat_info = os.lstat(cached)
+    except OSError:
+        return None
+    if stat.S_ISLNK(lstat_info.st_mode) or not stat.S_ISREG(lstat_info.st_mode):
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(cached, flags)
+    except OSError:
+        return None
+    close_fd = True
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > _MAX_TORRENT_BYTES:
+            return None
+        with os.fdopen(fd, "rb") as cache_file:
+            close_fd = False
+            data = cache_file.read(_MAX_TORRENT_BYTES + 1)
+    except OSError:
+        return None
+    finally:
+        if close_fd:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+    if len(data) > _MAX_TORRENT_BYTES:
+        return None
+    if _top_level_dict_keys(data) != {b"info"}:
+        return None
+    return data
 
 
 @dataclass

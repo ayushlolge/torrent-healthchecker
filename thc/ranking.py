@@ -18,6 +18,20 @@ def normalize_url_scheme(url: str) -> str:
     return urlsplit(url).scheme.lower()
 
 
+def validate_safe_url(url: str, allowed_schemes: tuple[str, ...]) -> str:
+    """Validate scheme and reject control chars, spaces/tabs, and non-magnet fragments."""
+    if not isinstance(url, str) or not url:
+        raise ValueError("URL must be a non-empty string")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch in (" ", "\t") for ch in url):
+        raise ValueError("URL contains disallowed control or whitespace characters")
+    scheme = normalize_url_scheme(url)
+    if scheme not in allowed_schemes:
+        raise ValueError(f"Unsupported URL scheme: {scheme!r}")
+    if scheme != "magnet" and ("#" in url or urlsplit(url).fragment):
+        raise ValueError("URL fragments are not allowed")
+    return url
+
+
 def human_size(num) -> str:
     """Format a byte count using binary units (KiB, MiB, GiB, ...)."""
     if isinstance(num, bool) or not isinstance(num, (int, float)) or not math.isfinite(num) or num < 0:
@@ -223,4 +237,5 @@ def add_result(client, row: dict, **fields):
     if "report" in row and normalize_url_scheme(row.get("fileUrl", "")) != "magnet":
         raise ValueError("Checked torrent metadata is unavailable. Compare this result again.")
     magnet = merged_metadata(row).decode("utf-8") if "report" in row else row["fileUrl"]
+    validate_safe_url(magnet, ("https", "magnet"))
     return client.call("torrents/add", urls=magnet, **fields)

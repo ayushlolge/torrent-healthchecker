@@ -218,3 +218,183 @@ class AddMessageTests(unittest.TestCase):
 class NoRedirectTests(unittest.TestCase):
     def test_blocks_redirects(self):
         self.assertIsNone(NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://evil.invalid"))
+
+
+class PublicHttpsFetchTests(unittest.TestCase):
+    def test_is_public_unicast_blocks_special_and_non_global_ranges(self):
+        from thc.worker_client import is_public_unicast
+
+        blocked = (
+            "127.0.0.1",
+            "169.254.169.254",
+            "10.0.0.1",
+            "172.16.0.1",
+            "192.168.1.1",
+            "100.64.0.1",
+            "192.0.0.1",
+            "192.0.2.1",
+            "198.18.0.1",
+            "198.51.100.1",
+            "203.0.113.1",
+            "0.0.0.1",
+            "240.0.0.1",
+            "224.0.0.1",
+            "::1",
+            "::",
+            "::ffff:127.0.0.1",
+            "::ffff:10.0.0.1",
+            "fe80::1",
+            "fc00::1",
+            "64:ff9b::1.1.1.1",
+            "2001::1",
+            "2001:2::1",
+            "2001:3::1",
+            "2001:10::1",
+            "2001:20::1",
+            "2001:30::1",
+            "2001:db8::1",
+            "2002::1",
+            "3fff::1",
+            "not-an-ip",
+        )
+        for ip in blocked:
+            with self.subTest(ip=ip):
+                self.assertFalse(is_public_unicast(ip))
+
+        for ip in ("1.1.1.1", "93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946", "::ffff:1.1.1.1"):
+            with self.subTest(ip=ip):
+                self.assertTrue(is_public_unicast(ip))
+
+    def _fake_tls_socket(self, chunks):
+        import socket
+
+        class FakeSock:
+            def __init__(self, parts):
+                self._parts = list(parts)
+                self.sent = bytearray()
+                self.timeouts = []
+
+            def settimeout(self, t):
+                self.timeouts.append(t)
+
+            def sendall(self, data):
+                self.sent.extend(data)
+
+            def recv(self, n):
+                if not self._parts:
+                    return b""
+                item = self._parts.pop(0)
+                if callable(item):
+                    return item()
+                return item
+
+            def close(self):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+                return False
+
+        return FakeSock(chunks), socket.AF_INET
+
+    def test_rejects_bad_urls_and_mixed_dns_without_connecting(self):
+        from thc.worker_client import fetch_public_https_torrent
+
+        bad_urls = (
+            "http://example.com/a.torrent",
+            "https://user:pass@example.com/a.torrent",
+            "https://example.com/a.torrent#frag",
+            "https://example.com/a.torrent\r\nX: y",
+            "https://example.com:0/a.torrent",
+            "https://example.com:70000/a.torrent",
+            "https:///a.torrent",
+            "https://example.com/a b.torrent",
+        )
+        for url in bad_urls:
+            with self.subTest(url=url):
+                with patch("thc.worker_client.socket.create_connection", side_effect=AssertionError("must not connect")):
+                    with self.assertRaises(ValueError):
+                        fetch_public_https_torrent(url)
+
+        import socket
+        mixed = [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443)),
+        ]
+        with patch("thc.worker_client.socket.getaddrinfo", return_value=mixed), \
+                patch("thc.worker_client.socket.create_connection", side_effect=AssertionError("must not connect")):
+            with self.assertRaises(ValueError):
+                fetch_public_https_torrent("https://example.com/a.torrent")
+
+        for ip in ("127.0.0.1", "169.254.169.254", "10.0.0.1", "::1", "64:ff9b::1.1.1.1", "3fff::1"):
+            with self.subTest(resolved=ip):
+                fam = socket.AF_INET6 if ":" in ip else socket.AF_INET
+                infos = [(fam, socket.SOCK_STREAM, 6, "", (ip, 443))]
+                with patch("thc.worker_client.socket.getaddrinfo", return_value=infos), \
+                        patch("thc.worker_client.socket.create_connection", side_effect=AssertionError("must not connect")):
+                    with self.assertRaises(ValueError):
+                        fetch_public_https_torrent("https://example.com/a.torrent")
+
+    def test_enforces_deadline_and_rejects_gzip_and_redirects(self):
+        from thc.worker_client import fetch_public_https_torrent
+        import socket
+
+        infos = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+        # Slowloris: wall-clock deadline expires even though each recv succeeds quickly.
+        clock = [0.0]
+
+        def slow_chunk():
+            clock[0] += 0.6
+            return b"a"
+
+        slow_sock, _ = self._fake_tls_socket([
+            b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n",
+            slow_chunk,
+            slow_chunk,
+            slow_chunk,
+        ])
+        fake_ctx = Mock()
+        fake_ctx.wrap_socket.return_value = slow_sock
+        with patch("thc.worker_client.socket.getaddrinfo", return_value=infos), \
+                patch("thc.worker_client.socket.create_connection", return_value=Mock()), \
+                patch("thc.worker_client.ssl.create_default_context", return_value=fake_ctx), \
+                patch("thc.worker_client.time.monotonic", side_effect=lambda: clock[0]):
+            with self.assertRaises((TimeoutError, OSError)):
+                fetch_public_https_torrent("https://example.com/a.torrent", deadline_seconds=1.0)
+
+        # Content-Encoding: gzip must be rejected.
+        gzip_sock, _ = self._fake_tls_socket([b"HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\n\r\nabc"])
+        fake_ctx.wrap_socket.return_value = gzip_sock
+        with patch("thc.worker_client.socket.getaddrinfo", return_value=infos), \
+                patch("thc.worker_client.socket.create_connection", return_value=Mock()), \
+                patch("thc.worker_client.ssl.create_default_context", return_value=fake_ctx):
+            with self.assertRaises(ValueError):
+                fetch_public_https_torrent("https://example.com/a.torrent")
+
+        # 302 redirect must be rejected.
+        redir_sock, _ = self._fake_tls_socket([b"HTTP/1.1 302 Found\r\nLocation: https://127.0.0.1/\r\n\r\n"])
+        fake_ctx.wrap_socket.return_value = redir_sock
+        with patch("thc.worker_client.socket.getaddrinfo", return_value=infos), \
+                patch("thc.worker_client.socket.create_connection", return_value=Mock()), \
+                patch("thc.worker_client.ssl.create_default_context", return_value=fake_ctx):
+            with self.assertRaises(ValueError):
+                fetch_public_https_torrent("https://example.com/a.torrent")
+
+        # Valid chunked response succeeds and sends Accept-Encoding: identity.
+        ok_sock, _ = self._fake_tls_socket([
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n",
+            b"5\r\nhello\r\n5\r\nworld\r\n0\r\n\r\n",
+        ])
+        fake_ctx.wrap_socket.return_value = ok_sock
+        with patch("thc.worker_client.socket.getaddrinfo", return_value=infos), \
+                patch("thc.worker_client.socket.create_connection", return_value=Mock()) as conn, \
+                patch("thc.worker_client.ssl.create_default_context", return_value=fake_ctx):
+            body = fetch_public_https_torrent("https://example.com/a.torrent")
+        self.assertEqual(body, b"helloworld")
+        self.assertEqual(conn.call_args.args[0], ("93.184.216.34", 443))
+        self.assertIn(b"Accept-Encoding: identity\r\n", ok_sock.sent)
+        self.assertIn(b"Host: example.com\r\n", ok_sock.sent)

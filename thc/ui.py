@@ -14,19 +14,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, simpledialog, ttk
 
+from . import paths
 from .paths import EXE
 from .qbt_client import AuthError, Client, add_message, validate_port
 from .ranking import (
     add_result,
     evidence,
     human_size,
-    normalize_url_scheme,
     provider_error,
     provider_number,
     rank,
     recommendation,
     tracker_summary,
     trial_candidates,
+    validate_safe_url,
 )
 from .shortlist import comparison_input, observation_age, read_shortlist, write_shortlist
 from .worker_client import CheckerWorker, close_proc as close, compare_candidates, verify_best
@@ -64,6 +65,9 @@ _STALE_COMPARE_KEYS = frozenset({
     "checked_at",
     "metadata_warning",
     "status",
+    "_torrent_bytes",
+    "_torrent_sources",
+    "sources",
 })
 _COLUMNS = ("chosen", "name", "size", "seeds", "source", "link", "tracker", "transfer", "availability")
 _HEADINGS = (
@@ -125,6 +129,10 @@ class Window:
         self._action_buttons = []
         self._saved_button_states = []
         self.worker = CheckerWorker(EXE)
+        try:
+            paths.evict_metadata_cache(paths.metadata_cache_dir())
+        except OSError:
+            pass
 
         self.query = ttk.Entry(root, width=55)
         self.query.pack(fill="x")
@@ -434,11 +442,13 @@ class Window:
                 return
             if isinstance(exc, AuthError):
                 dialog = _resolve("simpledialog")
-                user = dialog.askstring("Local qBittorrent Web UI", "Username", parent=self.root)
+                endpoint = f"http://127.0.0.1:{self.client.port}"
+                title = f"Local qBittorrent Web UI ({endpoint})"
+                user = dialog.askstring(title, f"Username for {endpoint}", parent=self.root)
                 if user is None:
                     self.status.set("Sign-in cancelled.")
                     return
-                password = dialog.askstring("Local qBittorrent Web UI", "Password", show="*", parent=self.root)
+                password = dialog.askstring(title, f"Password for {endpoint}", show="*", parent=self.root)
                 if password is None:
                     self.status.set("Sign-in cancelled.")
                     return
@@ -621,7 +631,9 @@ class Window:
             self.status.set(self._client_error or "Invalid qBittorrent port.")
             return
         row = self.rows[int(selection[0])]
-        if normalize_url_scheme(row.get("fileUrl", "")) not in ("https", "http", "magnet"):
+        try:
+            validate_safe_url(row.get("fileUrl", ""), ("https", "magnet"))
+        except ValueError:
             self.status.set("Unsupported download link.")
             return
 
@@ -760,7 +772,10 @@ class Window:
                 filetypes=[("Comparison data", "*.json")],
             )
             if destination:
-                Path(destination).write_text(json.dumps(case, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                paths.write_atomic(
+                    Path(destination),
+                    (json.dumps(case, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
+                )
                 self.status.set("Comparison saved with original links, seed estimates and observations.")
         except (OSError, ValueError) as exc:
             self.status.set(str(exc))

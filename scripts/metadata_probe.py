@@ -14,7 +14,7 @@ for _path in (str(_ROOT), str(_ROOT / "scripts")):
 
 from thc.paths import EXE, evict_metadata_cache, metadata_cache_dir, write_atomic
 from thc.ranking import normalize_url_scheme
-from thc.worker_client import CheckerWorker
+from thc.worker_client import CheckerWorker, extract_minimal_torrent
 
 _HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -62,16 +62,18 @@ def probe(client, case, folder, window=8, after_metadata=None):
             key = identity.stdout.strip()
             if not _HEX40_RE.fullmatch(key):
                 raise ValueError(f"Invalid info hash returned by validator: {key!r}")
+            minimal = extract_minimal_torrent(data)
+            path.write_bytes(minimal)
             cache_dir = metadata_cache_dir()
             cache = cache_dir / (key + ".torrent")
             # A complete atomic replacement keeps concurrent readers on either
             # the previous validated file or this validated metadata.
-            write_atomic(cache, data)
+            write_atomic(cache, minimal)
             evict_metadata_cache(cache_dir)
             results.append({
                 "name": rows[index]["fileName"],
                 "hash": key,
-                "metadata_bytes": len(data),
+                "metadata_bytes": len(minimal),
                 "seconds": round(time.monotonic() - started, 3),
                 "status": "metadata verified",
             })
