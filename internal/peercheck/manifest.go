@@ -24,6 +24,9 @@ func PublicInfo(raw []byte) (metainfo.Info, error) {
 	if err := bencode.Unmarshal(raw, &fields); err != nil {
 		return info, err
 	}
+	if rawPriv, present := fields["private"]; present && string(rawPriv) != "i0e" {
+		return info, ErrPrivateTorrent
+	}
 	if err := bencode.Unmarshal(raw, &info); err != nil {
 		return info, err
 	}

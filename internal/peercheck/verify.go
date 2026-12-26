@@ -18,13 +18,53 @@ const (
 )
 
 type Trial struct {
-	Peer         string `json:",omitempty"`
+	Peer         string `json:"-"`
 	Source       string `json:",omitempty"`
 	Status       string
 	Detail       string
 	Requested    int
 	Received     int
 	Milliseconds int64
+}
+
+func sanitizeTrialDetail(err error) string {
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled.Error()
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return context.DeadlineExceeded.Error()
+	}
+	for {
+		var opErr *net.OpError
+		if !errors.As(err, &opErr) {
+			break
+		}
+		if opErr.Timeout() {
+			return "i/o timeout"
+		}
+		if opErr.Err == nil || opErr.Err == err {
+			return opErr.Op + " failed"
+		}
+		err = opErr.Err
+	}
+	var addrErr *net.AddrError
+	if errors.As(err, &addrErr) {
+		return "invalid peer address"
+	}
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return "DNS lookup failed"
+	}
+	if errors.Is(err, io.EOF) {
+		return io.EOF.Error()
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return io.ErrUnexpectedEOF.Error()
+	}
+	return err.Error()
 }
 type Metadata struct {
 	Total, PieceLength int64
@@ -97,7 +137,7 @@ func (r Report) verify(parent context.Context, hash [20]byte, m Metadata, dial f
 	for attempt := 0; attempt < 2; attempt++ {
 		index, address := r.pickPiece(ctx, m, previous)
 		if ctx.Err() != nil {
-			result.Detail = ctx.Err().Error()
+			result.Detail = sanitizeTrialDetail(ctx.Err())
 			return
 		}
 		if index < 0 {
@@ -115,7 +155,7 @@ func (r Report) verify(parent context.Context, hash [20]byte, m Metadata, dial f
 			result.Status, result.Detail = "piece verified", ""
 			return
 		}
-		result.Detail = err.Error()
+		result.Detail = sanitizeTrialDetail(err)
 		if result.Requested != 0 || result.Received != 0 {
 			return
 		}
@@ -223,6 +263,9 @@ func receivePiece(c io.ReadWriter, index, size int, want []byte, requested *int,
 			continue
 		}
 		if b[0] == 4 {
+			if len(b) != 5 {
+				return received, errors.New("invalid have message")
+			}
 			continue
 		}
 		control++

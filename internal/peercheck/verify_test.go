@@ -6,9 +6,11 @@ import (
 	"crypto/sha1"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -293,5 +295,68 @@ func TestVerifyRejectsLoopbackAddress(t *testing.T) {
 	trial := r.Verify(context.Background(), [20]byte{1}, Metadata{4, 4, sum[:]})
 	if trial.Status == "piece verified" || trial.Requested != 0 || trial.Received != 0 {
 		t.Fatalf("expected Verify to reject loopback address, got %+v", trial)
+	}
+}
+
+type timeoutErr struct{}
+
+func (timeoutErr) Error() string   { return "i/o timeout" }
+func (timeoutErr) Timeout() bool   { return true }
+func (timeoutErr) Temporary() bool { return true }
+
+func TestSanitizeTrialDetailAndOmitPeerFromJSON(t *testing.T) {
+	opRefused := &net.OpError{
+		Op:     "dial",
+		Net:    "tcp",
+		Source: &net.TCPAddr{IP: net.ParseIP("192.168.1.50"), Port: 54321},
+		Addr:   &net.TCPAddr{IP: net.ParseIP("1.2.3.4"), Port: 6881},
+		Err:    errors.New("connection refused"),
+	}
+	if got := sanitizeTrialDetail(opRefused); got != "connection refused" || strings.Contains(got, "192.168.1.50") || strings.Contains(got, "1.2.3.4") {
+		t.Fatalf("sanitizeTrialDetail(opRefused) = %q", got)
+	}
+
+	opTimeout := &net.OpError{
+		Op:     "read",
+		Net:    "tcp",
+		Source: &net.TCPAddr{IP: net.ParseIP("10.0.0.2"), Port: 40000},
+		Addr:   &net.TCPAddr{IP: net.ParseIP("8.8.8.8"), Port: 6881},
+		Err:    timeoutErr{},
+	}
+	if got := sanitizeTrialDetail(opTimeout); got != "i/o timeout" {
+		t.Fatalf("sanitizeTrialDetail(opTimeout) = %q, want %q", got, "i/o timeout")
+	}
+
+	if got := sanitizeTrialDetail(io.EOF); got != "EOF" {
+		t.Fatalf("sanitizeTrialDetail(io.EOF) = %q, want %q", got, "EOF")
+	}
+	if got := sanitizeTrialDetail(&net.AddrError{Err: "missing port", Addr: "10.0.0.1:6881"}); strings.Contains(got, "10.0.0.1") {
+		t.Fatalf("sanitizeTrialDetail(AddrError) leaked address: %q", got)
+	}
+	if got := sanitizeTrialDetail(&net.DNSError{Err: "no such host", Name: "secret.internal"}); strings.Contains(got, "secret.internal") {
+		t.Fatalf("sanitizeTrialDetail(DNSError) leaked name: %q", got)
+	}
+
+	encoded, err := json.Marshal(Trial{
+		Peer:   "1.2.3.4:6881",
+		Source: "peer",
+		Status: "inconclusive",
+		Detail: sanitizeTrialDetail(opRefused),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), "Peer") || strings.Contains(string(encoded), "1.2.3.4") || strings.Contains(string(encoded), "192.168.1.50") {
+		t.Fatalf("Trial JSON leaked peer or IP: %s", encoded)
+	}
+}
+
+func TestReceivePieceRejectsMalformedHave(t *testing.T) {
+	var response bytes.Buffer
+	sendFrame(&response, []byte{4, 0, 1}) // invalid Have length (must be 5)
+	requested := 0
+	_, err := receivePiece(&wire{Reader: bytes.NewReader(response.Bytes())}, 0, 4, make([]byte, 20), &requested, 4, true)
+	if err == nil || !strings.Contains(err.Error(), "have") {
+		t.Fatalf("expected invalid have message error, got %v", err)
 	}
 }

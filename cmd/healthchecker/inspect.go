@@ -309,6 +309,12 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 	if input.Session && input.Torrent == "" {
 		<-metadataDone
 		if metaResult.Err != nil {
+			if stopSample != nil {
+				stopSample()
+			}
+			if sampled != nil {
+				<-sampled
+			}
 			if errors.Is(metaResult.Err, context.Canceled) && errors.Is(tailCtx.Err(), context.DeadlineExceeded) {
 				return nil, tailCtx.Err()
 			}
@@ -318,6 +324,12 @@ func inspectWithMetadata(ctx context.Context, input inspectInput, lookup func(co
 		if len(raw) > 0 && sha1.Sum(raw) == parsed.InfoHash && bencodeguard.Validate(raw, bencodeguard.DefaultOptions()) == nil {
 			info, validationErr := peercheck.PublicInfo(raw)
 			if errors.Is(validationErr, peercheck.ErrPrivateTorrent) {
+				if stopSample != nil {
+					stopSample()
+				}
+				if sampled != nil {
+					<-sampled
+				}
 				return nil, peercheck.ErrPrivateTorrent
 			}
 			if validationErr == nil {

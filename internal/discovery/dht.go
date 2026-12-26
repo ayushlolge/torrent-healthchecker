@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/anacrolix/dht/v2"
+	"github.com/anacrolix/torrent/iplist"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/cacheutil"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/netutil"
 )
@@ -71,8 +72,23 @@ type Result struct {
 // Discover queries the Mainline DHT without sending announce_peer messages.
 // It does not connect to discovered peers or request torrent data.
 func Discover(parent context.Context, infoHash [20]byte, options Options) (Result, error) {
-	return discoverWithFactory(parent, infoHash, options, newLibraryNode)
+	blockNonPublic := len(options.BootstrapNodes) == 0
+	return discoverWithFactory(parent, infoHash, options, func(addrs []dht.Addr) (dhtNode, error) {
+		return newLibraryNodeWithBlocklist(addrs, blockNonPublic)
+	})
 }
+
+type publicIPBlocklist struct{}
+
+func (publicIPBlocklist) Lookup(ip net.IP) (iplist.Range, bool) {
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok || !netutil.IsPublicUnicast(addr) {
+		return iplist.Range{Description: "non-public IP"}, true
+	}
+	return iplist.Range{}, false
+}
+
+func (publicIPBlocklist) NumRanges() int { return 1 }
 
 type lookupStream interface {
 	Peers() <-chan dht.PeersValues
@@ -89,13 +105,24 @@ type nodeExporter interface {
 	Nodes() []dht.Peer
 }
 
+type nodeCounter interface {
+	NumNodes() int
+}
+
 type nodeFactory func([]dht.Addr) (dhtNode, error)
 
 type libraryNode struct{ server *dht.Server }
 
 func newLibraryNode(bootstrapAddrs []dht.Addr) (dhtNode, error) {
+	return newLibraryNodeWithBlocklist(bootstrapAddrs, true)
+}
+
+func newLibraryNodeWithBlocklist(bootstrapAddrs []dht.Addr, blockNonPublic bool) (dhtNode, error) {
 	config := dht.NewDefaultServerConfig()
 	config.Passive = true // Do not answer inbound DHT queries as a peer source.
+	if blockNonPublic {
+		config.IPBlocklist = publicIPBlocklist{}
+	}
 	config.StartingNodes = func() ([]dht.Addr, error) {
 		return bootstrapAddrs, nil
 	}
@@ -122,6 +149,8 @@ func (n *libraryNode) Nodes() []dht.Peer {
 	}
 	return peers
 }
+
+func (n *libraryNode) NumNodes() int { return n.server.NumNodes() }
 
 func (n *libraryNode) Close() { n.server.Close() }
 
@@ -179,14 +208,18 @@ func resolveAndStart(parent, lookupCtx context.Context, timeout time.Duration, o
 		dnsCtx, stopDNS := context.WithTimeout(lookupCtx, max(time.Nanosecond, timeout/3))
 		resolved, err := resolveBootstrapNodes(dnsCtx, dht.DefaultGlobalBootstrapHostPorts)
 		stopDNS()
-		if err != nil && len(cached) == 0 {
+		resolved = filterPublicDHTAddrs(resolved)
+		if len(resolved) == 0 && len(cached) == 0 {
 			if parent.Err() != nil {
 				return nil, false, parent.Err()
 			}
 			if errors.Is(err, context.DeadlineExceeded) || errors.Is(lookupCtx.Err(), context.DeadlineExceeded) {
 				return nil, true, nil
 			}
-			return nil, false, err
+			if err != nil {
+				return nil, false, err
+			}
+			return nil, false, errors.New("resolve DHT bootstrap nodes: no public unicast addresses resolved")
 		}
 		starting = mergeStartingNodes(cached, resolved)
 	}
@@ -479,9 +512,26 @@ func exportNodes(node dhtNode) []dht.Peer {
 	return exporter.Nodes()
 }
 
+func filterPublicDHTAddrs(addrs []dht.Addr) []dht.Addr {
+	if len(addrs) == 0 {
+		return nil
+	}
+	filtered := make([]dht.Addr, 0, len(addrs))
+	for _, addr := range addrs {
+		ip := addr.IP()
+		if ip == nil {
+			continue
+		}
+		if netAddr, ok := netip.AddrFromSlice(ip); ok && netutil.IsPublicUnicast(netAddr) {
+			filtered = append(filtered, addr)
+		}
+	}
+	return filtered
+}
+
 func nodeCount(node dhtNode) int {
-	if lib, ok := node.(*libraryNode); ok {
-		return lib.server.NumNodes()
+	if counter, ok := node.(nodeCounter); ok {
+		return counter.NumNodes()
 	}
 	return 0
 }
@@ -504,7 +554,7 @@ func NewSession() *Session { return NewSessionWithCache("") }
 // NewSessionWithCache creates a DHT session that loads and persists public
 // routing-table nodes at cachePath when non-empty.
 func NewSessionWithCache(cachePath string) *Session {
-	return &Session{cachePath: cachePath, factory: newLibraryNode}
+	return &Session{cachePath: cachePath}
 }
 
 func (s *Session) acquireNode(parent, lookupCtx context.Context, timeout time.Duration, options Options) (dhtNode, bool, error) {
@@ -551,7 +601,10 @@ func (s *Session) acquireNode(parent, lookupCtx context.Context, timeout time.Du
 		cachePath := s.cachePath
 		factory := s.factory
 		if factory == nil {
-			factory = newLibraryNode
+			blockNonPublic := len(options.BootstrapNodes) == 0
+			factory = func(addrs []dht.Addr) (dhtNode, error) {
+				return newLibraryNodeWithBlocklist(addrs, blockNonPublic)
+			}
 		}
 		s.mu.Unlock()
 
@@ -617,7 +670,7 @@ func (s *Session) Close() {
 	s.node = nil
 	cachePath := s.cachePath
 	var snapshot []dht.Peer
-	if cachePath != "" && node != nil {
+	if cachePath != "" && node != nil && nodeCount(node) >= saveNodeThreshold {
 		snapshot = exportNodes(node)
 	}
 	s.mu.Unlock()

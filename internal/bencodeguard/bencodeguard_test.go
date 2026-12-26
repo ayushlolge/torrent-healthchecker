@@ -27,8 +27,8 @@ func TestValidateValidInputs(t *testing.T) {
 		[]byte("i0e"),
 		[]byte("i42e"),
 		[]byte("i-42e"),
-		[]byte("i12345678901234567890e"),  // exactly 20 digits
-		[]byte("i-12345678901234567890e"), // sign + 20 digits
+		[]byte("i1234567890123456789e"),  // exactly 19 digits
+		[]byte("i-1234567890123456789e"), // sign + 19 digits
 		[]byte("0:"),
 		[]byte("4:spam"),
 		[]byte("le"),
@@ -83,6 +83,8 @@ func TestValidateRejectsMalformedAndAdversarial(t *testing.T) {
 		{name: "int_plus", data: []byte("i+1e")},
 		{name: "int_non_digit", data: []byte("i1ae")},
 		{name: "int_unterminated", data: []byte("i123")},
+		{name: "int_20_digits", data: []byte("i12345678901234567890e")},
+		{name: "int_neg_20_digits", data: []byte("i-12345678901234567890e")},
 		{name: "int_over_20_digits", data: []byte("i123456789012345678901e")},
 		{name: "int_neg_over_20_digits", data: []byte("i-123456789012345678901e")},
 		{name: "str_leading_zero", data: []byte("01:a")},
@@ -98,6 +100,9 @@ func TestValidateRejectsMalformedAndAdversarial(t *testing.T) {
 		{name: "dict_odd_elements", data: []byte("d1:ae")},
 		{name: "dict_non_string_key_int", data: []byte("di1ei2ee")},
 		{name: "dict_non_string_key_list", data: []byte("dlei2ee")},
+		{name: "dict_duplicate_key", data: []byte("d1:ai1e1:ai2ee")},
+		{name: "dict_duplicate_empty_key", data: []byte("d0:i1e0:i2ee")},
+		{name: "dict_nested_duplicate_key", data: []byte("d1:xd1:ai1e1:ai2eee")},
 		{name: "max_items_exceeded", data: []byte("li1ei2ei3ee"), opts: Options{MaxItems: 3}},
 		{name: "unknown_token", data: []byte("x")},
 	}
@@ -130,5 +135,36 @@ func TestValidateStringLenHugeNumber(t *testing.T) {
 	in := []byte(strings.Repeat("9", 30) + ":a")
 	if err := Validate(in, Options{}); err == nil {
 		t.Fatalf("expected huge string length to fail")
+	}
+}
+
+func TestValidatePrefix(t *testing.T) {
+	header := []byte("d8:msg_typei1e5:piecei0e10:total_sizei4ee")
+	trailing := bytes.Repeat([]byte("Z"), 2048)
+	input := append(append([]byte(nil), header...), trailing...)
+
+	consumed, err := ValidatePrefix(input, Options{MaxBytes: 1024, MaxDepth: 4, MaxStringLen: 256, MaxItems: 32})
+	if err != nil {
+		t.Fatalf("ValidatePrefix unexpected error: %v", err)
+	}
+	if consumed != len(header) {
+		t.Fatalf("ValidatePrefix consumed = %d, want %d", consumed, len(header))
+	}
+	if !bytes.Equal(input[consumed:], trailing) {
+		t.Fatal("trailing bytes mismatch")
+	}
+
+	if _, err := ValidatePrefix(input, Options{MaxBytes: len(header) - 1, MaxDepth: 4, MaxStringLen: 256, MaxItems: 32}); err == nil {
+		t.Fatal("expected ValidatePrefix to reject leading value exceeding MaxBytes")
+	}
+	if _, err := ValidatePrefix([]byte("d1:ai1e1:ai2eeEXTRA"), Options{MaxBytes: 64, MaxDepth: 4}); err == nil {
+		t.Fatal("expected ValidatePrefix to reject duplicate dict keys")
+	}
+	deep := append([]byte(strings.Repeat("l", 5)+strings.Repeat("e", 5)), []byte("EXTRA")...)
+	if _, err := ValidatePrefix(deep, Options{MaxBytes: 64, MaxDepth: 4}); err == nil {
+		t.Fatal("expected ValidatePrefix to reject excessive depth")
+	}
+	if _, err := ValidatePrefix(nil, Options{}); err == nil {
+		t.Fatal("expected ValidatePrefix to reject empty input")
 	}
 }

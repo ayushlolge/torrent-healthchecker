@@ -268,3 +268,63 @@ func TestMergeRejectsDeeplyNestedOuterTorrent(t *testing.T) {
 		t.Fatal("expected empty output on rejected torrent")
 	}
 }
+
+func TestMergeAllowlistsOuterKeysAndFiltersBadURLs(t *testing.T) {
+	raw := []byte("d4:name4:test6:lengthi4e6:pieces20:1234567890123456789012:piece lengthi4ee")
+	hash := fmt.Sprintf("%x", sha1.Sum(raw))
+	torrentBytes, err := bencode.Marshal(map[string]any{
+		"info":          bencode.Bytes(raw),
+		"announce":      "https://good.invalid/announce",
+		"comment":       "kept",
+		"created by":    "tester",
+		"creation date": int64(1234567890),
+		"encoding":      "UTF-8",
+		"httpseeds":     []string{"https://evil.invalid/seed"},
+		"nodes":         []any{[]any{"1.2.3.4", 6881}},
+		"extra-key":     "drop-me",
+		"announce-list": [][]string{
+			{
+				"https://good.invalid/announce#frag",
+				"https://good.invalid:0/announce",
+				"https://good.invalid:65536/announce",
+				"https://127.0.0.1/announce",
+				"https://10.0.0.1/announce",
+				"https://169.254.169.254/announce",
+				"https://[::1]/announce",
+				"https://[3fff::1]/announce",
+				"https://1.1.1.1/announce",
+				"https://good.invalid:443/announce",
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, _ := json.Marshal(map[string]any{"Hash": hash, "Torrents": [][]byte{torrentBytes}})
+	var out bytes.Buffer
+	if err := mergeMetadata(bytes.NewReader(req), &out); err != nil {
+		t.Fatal(err)
+	}
+	var outer map[string]bencode.Bytes
+	if err := bencode.Unmarshal(out.Bytes(), &outer); err != nil {
+		t.Fatal(err)
+	}
+	for _, disallowed := range []string{"httpseeds", "nodes", "extra-key"} {
+		if _, present := outer[disallowed]; present {
+			t.Fatalf("disallowed outer key %q survived merge", disallowed)
+		}
+	}
+	for _, allowed := range []string{"info", "announce", "announce-list", "comment", "created by", "creation date", "encoding"} {
+		if _, present := outer[allowed]; !present {
+			t.Fatalf("allowed outer key %q missing after merge", allowed)
+		}
+	}
+	mi, err := metainfo.Load(bytes.NewReader(out.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{{"https://1.1.1.1/announce", "https://good.invalid:443/announce"}}
+	if !reflect.DeepEqual([][]string(mi.AnnounceList), want) {
+		t.Fatalf("AnnounceList = %#v, want %#v", [][]string(mi.AnnounceList), want)
+	}
+}

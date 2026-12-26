@@ -230,13 +230,21 @@ func readInfoResult(c io.ReadWriter, hash [20]byte) InfoResult {
 			if total == 0 {
 				return InfoResult{}
 			}
-			r := bytes.NewReader(b[2:])
+			consumed, err := bencodeguard.ValidatePrefix(b[2:], bencodeguard.Options{
+				MaxBytes:     1024,
+				MaxDepth:     4,
+				MaxStringLen: 256,
+				MaxItems:     32,
+			})
+			if err != nil {
+				return InfoResult{}
+			}
 			var msg struct {
 				MsgType   *int `bencode:"msg_type"`
 				Piece     *int `bencode:"piece"`
 				TotalSize *int `bencode:"total_size"`
 			}
-			if bencode.NewDecoder(r).Decode(&msg) != nil || msg.MsgType == nil {
+			if bencode.NewDecoder(bytes.NewReader(b[2:2+consumed])).Decode(&msg) != nil || msg.MsgType == nil {
 				return InfoResult{}
 			}
 			if *msg.MsgType == 2 {
@@ -251,10 +259,11 @@ func readInfoResult(c io.ReadWriter, hash [20]byte) InfoResult {
 			}
 			offset := piece * blockSize
 			wantLen := min(blockSize, total-offset)
-			if r.Len() != wantLen {
+			payload := b[2+consumed:]
+			if len(payload) != wantLen {
 				return InfoResult{}
 			}
-			copy(info[offset:offset+wantLen], b[len(b)-r.Len():])
+			copy(info[offset:offset+wantLen], payload)
 			delete(inFlight, piece)
 			got[piece] = true
 			gotCount++

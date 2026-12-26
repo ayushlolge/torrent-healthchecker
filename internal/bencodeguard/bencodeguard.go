@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-const maxIntDigits = 20
+const maxIntDigits = 19
 
 // Options configures structural limits for bencode validation.
 type Options struct {
@@ -64,6 +64,28 @@ func Validate(data []byte, opts Options) error {
 		return fmt.Errorf("trailing bytes after bencode root at offset %d", p.pos)
 	}
 	return nil
+}
+
+// ValidatePrefix validates the single leading bencode value in data within the
+// bounds specified by opts and returns the exact byte offset consumed.
+// Trailing bytes after the leading value are allowed.
+func ValidatePrefix(data []byte, opts Options) (int, error) {
+	opts = withDefaults(opts)
+	if len(data) == 0 {
+		return 0, errors.New("empty bencode payload")
+	}
+	if len(data) > opts.MaxBytes {
+		data = data[:opts.MaxBytes]
+	}
+
+	p := &parser{
+		data: data,
+		opts: opts,
+	}
+	if err := p.parseValue(0); err != nil {
+		return 0, err
+	}
+	return p.pos, nil
 }
 
 type parser struct {
@@ -152,8 +174,13 @@ func (p *parser) parseInt() error {
 }
 
 func (p *parser) parseString() error {
+	_, err := p.parseStringBytes()
+	return err
+}
+
+func (p *parser) parseStringBytes() ([]byte, error) {
 	if err := p.addItem(); err != nil {
-		return err
+		return nil, err
 	}
 
 	start := p.pos
@@ -161,28 +188,29 @@ func (p *parser) parseString() error {
 	for p.pos < len(p.data) && p.data[p.pos] != ':' {
 		c := p.data[p.pos]
 		if c < '0' || c > '9' {
-			return fmt.Errorf("invalid byte %q in bencode string length at offset %d", c, p.pos)
+			return nil, fmt.Errorf("invalid byte %q in bencode string length at offset %d", c, p.pos)
 		}
 		if p.pos > start && p.data[start] == '0' {
-			return errors.New("leading zero in bencode string length")
+			return nil, errors.New("leading zero in bencode string length")
 		}
 		digit := int(c - '0')
 		if digit > p.opts.MaxStringLen || length > (p.opts.MaxStringLen-digit)/10 {
-			return fmt.Errorf("bencode string length exceeds max %d", p.opts.MaxStringLen)
+			return nil, fmt.Errorf("bencode string length exceeds max %d", p.opts.MaxStringLen)
 		}
 		length = length*10 + digit
 		p.pos++
 	}
 	if p.pos == start || p.pos >= len(p.data) {
-		return errors.New("unterminated bencode string length")
+		return nil, errors.New("unterminated bencode string length")
 	}
 
 	p.pos++ // consume ':'
 	if length > len(p.data)-p.pos {
-		return errors.New("truncated bencode string")
+		return nil, errors.New("truncated bencode string")
 	}
+	valueStart := p.pos
 	p.pos += length
-	return nil
+	return p.data[valueStart:p.pos], nil
 }
 
 func (p *parser) parseList(depth int) error {
@@ -215,13 +243,23 @@ func (p *parser) parseDict(depth int) error {
 	}
 	p.pos++ // consume 'd'
 
+	var seen map[string]struct{}
 	for p.pos < len(p.data) && p.data[p.pos] != 'e' {
+		keyOffset := p.pos
 		if c := p.data[p.pos]; c < '0' || c > '9' {
 			return fmt.Errorf("bencode dict key must be string at offset %d", p.pos)
 		}
-		if err := p.parseString(); err != nil {
+		keyBytes, err := p.parseStringBytes()
+		if err != nil {
 			return err
 		}
+		if seen == nil {
+			seen = make(map[string]struct{})
+		}
+		if _, dup := seen[string(keyBytes)]; dup {
+			return fmt.Errorf("duplicate bencode dict key at offset %d", keyOffset)
+		}
+		seen[string(keyBytes)] = struct{}{}
 		if p.pos >= len(p.data) || p.data[p.pos] == 'e' {
 			return errors.New("bencode dict missing value for key")
 		}

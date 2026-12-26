@@ -232,18 +232,32 @@ func TestHTTPBEP48RewriteAndParse(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	res := scrapeWithOptions(context.Background(), hash, []string{srv.URL + "/sub/announce?passkey=abc"}, testLoopbackOptions())
+	res := scrapeWithOptions(context.Background(), hash, []string{srv.URL + "/sub/announce?passkey=secret-token"}, testLoopbackOptions())
 	if res.Attempted != 1 || res.Responded != 1 {
 		t.Fatalf("unexpected counts: %+v", res)
 	}
-	if gotPath != "/sub/scrape" || gotPasskey != "abc" || gotHash != string(hash[:]) {
-		t.Fatalf("unexpected HTTP request: path=%q rawQuery=%q passkey=%q hash=%x", gotPath, gotRawQuery, gotPasskey, []byte(gotHash))
+	wantRawQuery := "info_hash=" + escapeBinaryQuery(hash[:])
+	if gotPath != "/sub/scrape" || gotPasskey != "" || gotRawQuery != wantRawQuery || gotHash != string(hash[:]) {
+		t.Fatalf("unexpected HTTP request: path=%q rawQuery=%q wantRawQuery=%q passkey=%q hash=%x", gotPath, gotRawQuery, wantRawQuery, gotPasskey, []byte(gotHash))
+	}
+	if res.Trackers[0].URL != srv.URL+"/sub/announce" {
+		t.Fatalf("expected query string stripped from Entry.URL, got %q", res.Trackers[0].URL)
 	}
 	if !strings.Contains(gotRawQuery, "%20") || strings.Contains(gotRawQuery, "+") {
 		t.Fatalf("expected strict RFC 3986 percent-encoding for space byte, got rawQuery=%q", gotRawQuery)
 	}
 	if res.BestSeeders != 15 || res.BestLeechers != 4 || res.BestCompleted != 88 {
 		t.Fatalf("unexpected best stats: %+v", res)
+	}
+}
+
+func TestUDPRedactsQueryFromEntryURL(t *testing.T) {
+	u, _ := startMockUDPTracker(t, func(net.PacketConn, net.Addr, []byte, *atomic.Bool) {})
+	opts := testLoopbackOptions()
+	opts.deadline = 50 * time.Millisecond
+	res := scrapeWithOptions(context.Background(), testHash(), []string{u + "?passkey=secret"}, opts)
+	if res.Attempted != 1 || res.Trackers[0].URL != u {
+		t.Fatalf("expected redacted UDP Entry.URL %q, got %+v", u, res.Trackers)
 	}
 }
 
@@ -348,6 +362,69 @@ func TestHTTPBlocksHTTPSDowngradeAndRedirectLimit(t *testing.T) {
 			t.Fatalf("expected 4th redirect rejected, got %+v", res)
 		}
 	})
+}
+
+func TestHTTPRedirectHardening(t *testing.T) {
+	hash := testHash()
+	var crossHits, announceHits atomic.Int32
+	crossSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		crossHits.Add(1)
+		payload, _ := bencode.Marshal(map[string]any{
+			"files": map[string]any{string(hash[:]): map[string]any{"complete": 9}},
+		})
+		_, _ = w.Write(payload)
+	}))
+	t.Cleanup(crossSrv.Close)
+
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/to-announce/scrape":
+			http.Redirect(w, r, srv.URL+"/target/announce", http.StatusFound)
+		case "/target/announce":
+			announceHits.Add(1)
+			w.WriteHeader(http.StatusOK)
+		case "/cross-host/scrape":
+			http.Redirect(w, r, crossSrv.URL+"/scrape", http.StatusFound)
+		case "/with-frag/scrape":
+			w.Header().Set("Location", srv.URL+"/ok/scrape#frag")
+			w.WriteHeader(http.StatusFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	opts := testLoopbackOptions()
+	for _, path := range []string{"/to-announce/announce", "/cross-host/announce", "/with-frag/announce"} {
+		res := scrapeWithOptions(context.Background(), hash, []string{srv.URL + path}, opts)
+		if res.Attempted != 1 || res.Responded != 0 || res.Trackers[0].Status != "rejected" {
+			t.Fatalf("expected redirect %s rejected, got %+v", path, res)
+		}
+	}
+	if crossHits.Load() != 0 || announceHits.Load() != 0 {
+		t.Fatalf("blocked redirects hit target: cross=%d announce=%d", crossHits.Load(), announceHits.Load())
+	}
+
+	origReq, _ := http.NewRequest(http.MethodGet, "https://tracker.example/scrape", nil)
+	for _, tc := range []struct {
+		name    string
+		target  string
+		rawPath string
+	}{
+		{"invalid port", "https://tracker.example:99999/scrape", ""},
+		{"zero port", "https://tracker.example:0/scrape", ""},
+		{"different host", "https://other.example/scrape", ""},
+		{"raw path not scrape", "https://tracker.example/scrape", "/%73crape"},
+	} {
+		req, _ := http.NewRequest(http.MethodGet, tc.target, nil)
+		if tc.rawPath != "" {
+			req.URL.RawPath = tc.rawPath
+		}
+		if err := checkRedirect(req, []*http.Request{origReq}); err != http.ErrUseLastResponse {
+			t.Fatalf("checkRedirect(%s) = %v, want ErrUseLastResponse", tc.name, err)
+		}
+	}
 }
 
 func TestHTTPRejectsOversizedDeeplyNestedFailureAndNoData(t *testing.T) {

@@ -308,8 +308,101 @@ func TestPersistentDHTCacheRoundTripAndCaps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload cache after Close failed: %v", err)
 	}
-	if len(afterClose) != 1 || afterClose[0].String() != "1.1.1.20:6881" {
-		t.Fatalf("unexpected persisted nodes after Close: %+v", afterClose)
+	if len(afterClose) != 2 || afterClose[0].String() != "1.1.1.12:6881" || afterClose[1].String() != "1.1.1.13:6881" {
+		t.Fatalf("expected warm cache preserved when nodeCount < %d, got %+v", saveNodeThreshold, afterClose)
+	}
+}
+
+func TestPublicIPBlocklist(t *testing.T) {
+	bl := publicIPBlocklist{}
+	if bl.NumRanges() <= 0 {
+		t.Fatalf("NumRanges() = %d, want > 0", bl.NumRanges())
+	}
+	for _, blocked := range []net.IP{
+		nil,
+		net.IP{1, 2, 3},
+		net.ParseIP("127.0.0.1"),
+		net.ParseIP("10.0.0.1"),
+		net.ParseIP("169.254.169.254"),
+		net.ParseIP("::1"),
+		net.ParseIP("3fff::1"),
+	} {
+		if _, ok := bl.Lookup(blocked); !ok {
+			t.Fatalf("expected publicIPBlocklist to block %v", blocked)
+		}
+	}
+	for _, allowed := range []net.IP{
+		net.IPv4(1, 1, 1, 1).To4(),
+		net.ParseIP("1.1.1.1"),
+		net.ParseIP("2606:4700:4700::1111"),
+	} {
+		if r, ok := bl.Lookup(allowed); ok {
+			t.Fatalf("expected publicIPBlocklist to allow %v, got blocked range %v", allowed, r)
+		}
+	}
+}
+
+func TestSessionCloseCacheThreshold(t *testing.T) {
+	dir := t.TempDir()
+	cachePath := filepath.Join(dir, "nodes.json")
+	now := time.Now().Truncate(time.Second)
+
+	warm := make([]dht.Peer, 0, 20)
+	for i := range 20 {
+		warm = append(warm, dht.Peer{IP: net.IPv4(1, 1, 2, byte(i+1)), Port: 6881})
+	}
+	if err := saveCachedNodes(cachePath, warm, now); err != nil {
+		t.Fatal(err)
+	}
+
+	makePeers := func(count int, third byte) []dht.Peer {
+		out := make([]dht.Peer, 0, count)
+		for i := range count {
+			out = append(out, dht.Peer{IP: net.IPv4(1, 1, third, byte(i+1)), Port: 6881})
+		}
+		return out
+	}
+
+	// < 16 nodes must NOT overwrite the warm cache.
+	smallStream := make(chan dht.PeersValues)
+	close(smallStream)
+	smallNode := &exportingFakeNode{
+		fakeNode: fakeNode{stream: &fakeStream{peers: smallStream}},
+		exported: makePeers(saveNodeThreshold-1, 3),
+	}
+	s1 := NewSessionWithCache(cachePath)
+	s1.factory = func([]dht.Addr) (dhtNode, error) { return smallNode, nil }
+	if _, err := s1.Discover(context.Background(), [20]byte{1}, Options{Timeout: time.Second}); err != nil {
+		t.Fatal(err)
+	}
+	s1.Close()
+	afterSmall, err := loadCachedNodes(cachePath, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(afterSmall) != 20 || afterSmall[0].String() != "1.1.2.1:6881" {
+		t.Fatalf("expected warm cache preserved for %d nodes, got len=%d first=%v", saveNodeThreshold-1, len(afterSmall), afterSmall)
+	}
+
+	// >= 16 nodes DOES update the cache on Close.
+	fullStream := make(chan dht.PeersValues)
+	close(fullStream)
+	fullNode := &exportingFakeNode{
+		fakeNode: fakeNode{stream: &fakeStream{peers: fullStream}},
+		exported: makePeers(saveNodeThreshold, 4),
+	}
+	s2 := NewSessionWithCache(cachePath)
+	s2.factory = func([]dht.Addr) (dhtNode, error) { return fullNode, nil }
+	if _, err := s2.Discover(context.Background(), [20]byte{2}, Options{Timeout: time.Second}); err != nil {
+		t.Fatal(err)
+	}
+	s2.Close()
+	afterFull, err := loadCachedNodes(cachePath, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(afterFull) != saveNodeThreshold || afterFull[0].String() != "1.1.4.1:6881" {
+		t.Fatalf("expected cache updated for %d nodes, got len=%d first=%v", saveNodeThreshold, len(afterFull), afterFull)
 	}
 }
 
@@ -387,6 +480,7 @@ type exportingFakeNode struct {
 }
 
 func (n *exportingFakeNode) Nodes() []dht.Peer { return n.exported }
+func (n *exportingFakeNode) NumNodes() int     { return len(n.exported) }
 
 type fakeNode struct {
 	stream lookupStream

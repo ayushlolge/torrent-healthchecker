@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -57,6 +58,30 @@ func TestDirDefaultWithoutEnv(t *testing.T) {
 	}
 	if filepath.Base(dir) != "torrent-healthchecker" && filepath.Base(dir) != ".healthchecker-cache" {
 		t.Fatalf("unexpected default Dir() = %q", dir)
+	}
+}
+
+func TestDirRejectsRelativeEnv(t *testing.T) {
+	t.Setenv("THC_CACHE_DIR", filepath.Join("relative", "cache"))
+	if _, err := Dir(); err == nil {
+		t.Fatal("expected relative THC_CACHE_DIR to be rejected")
+	}
+}
+
+func TestRejectsUNCAndDevicePaths(t *testing.T) {
+	badPaths := []string{
+		`\\server\share\file.torrent`,
+		`//server/share/file.torrent`,
+		`\\.\pipe\healthchecker`,
+		`\\?\C:\temp\file.torrent`,
+	}
+	for _, p := range badPaths {
+		if _, err := ReadBoundedFile(p, 1024); err == nil {
+			t.Fatalf("ReadBoundedFile(%q) succeeded, want error", p)
+		}
+		if err := WriteAtomic(p, []byte("x")); err == nil {
+			t.Fatalf("WriteAtomic(%q) succeeded, want error", p)
+		}
 	}
 }
 
@@ -169,29 +194,40 @@ func TestEvictOldTTLMaxFilesAndMaxTotalBytes(t *testing.T) {
 		hasSymlink = false
 	}
 
-	// Expired by TTL (> 2h)
-	writeWithTime("expired.bin", 10, 3*time.Hour)
-	// Within TTL, oldest -> newest
-	writeWithTime("old1.bin", 30, 90*time.Minute)
-	writeWithTime("old2.bin", 30, 60*time.Minute)
-	writeWithTime("mid.bin", 30, 30*time.Minute)
-	writeWithTime("new.bin", 30, 5*time.Minute)
+	// Non-matching filenames must be left untouched.
+	for _, keep := range []string{".tmp-12345", "unrelated.txt", strings.Repeat("A", 40) + ".torrent", "short.torrent"} {
+		writeWithTime(keep, 100, 10*time.Hour)
+	}
 
-	// Max age = 2h -> removes expired.bin.
-	// Remaining 4 files = 120 bytes.
-	// MaxFiles = 3 -> would keep 3, but MaxTotalBytes = 70 forces keeping only mid.bin (30) + new.bin (30) = 60 bytes.
+	expiredName := strings.Repeat("0", 40) + ".torrent"
+	old1Name := strings.Repeat("1", 40) + ".torrent"
+	old2Name := strings.Repeat("2", 40) + ".torrent"
+	midName := strings.Repeat("3", 40) + ".torrent"
+	newName := strings.Repeat("4", 40) + ".torrent"
+
+	// Expired by TTL (> 2h)
+	writeWithTime(expiredName, 10, 3*time.Hour)
+	// Within TTL, oldest -> newest
+	writeWithTime(old1Name, 30, 90*time.Minute)
+	writeWithTime(old2Name, 30, 60*time.Minute)
+	writeWithTime(midName, 30, 30*time.Minute)
+	writeWithTime(newName, 30, 5*time.Minute)
+
+	// Max age = 2h -> removes expiredName.
+	// Remaining 4 matching files = 120 bytes.
+	// MaxFiles = 3 -> would keep 3, but MaxTotalBytes = 70 forces keeping only midName (30) + newName (30) = 60 bytes.
 	if err := EvictOld(dir, 2*time.Hour, 3, 70); err != nil {
 		t.Fatalf("EvictOld error: %v", err)
 	}
 
-	mustNotExist := []string{"expired.bin", "old1.bin", "old2.bin"}
+	mustNotExist := []string{expiredName, old1Name, old2Name}
 	for _, name := range mustNotExist {
 		if _, err := os.Stat(filepath.Join(dir, name)); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("expected %s to be evicted, stat err = %v", name, err)
 		}
 	}
 
-	mustExist := []string{"mid.bin", "new.bin"}
+	mustExist := []string{midName, newName, ".tmp-12345", "unrelated.txt", strings.Repeat("A", 40) + ".torrent", "short.torrent"}
 	for _, name := range mustExist {
 		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
 			t.Fatalf("expected %s to remain, stat err = %v", name, err)
@@ -211,7 +247,13 @@ func TestEvictOldTTLMaxFilesAndMaxTotalBytes(t *testing.T) {
 func TestEvictOldMaxFilesOnly(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Now()
-	for i, name := range []string{"a", "b", "c", "d"} {
+	names := []string{
+		strings.Repeat("a", 40) + ".torrent",
+		strings.Repeat("b", 40) + ".torrent",
+		strings.Repeat("c", 40) + ".torrent",
+		strings.Repeat("d", 40) + ".torrent",
+	}
+	for i, name := range names {
 		p := filepath.Join(dir, name)
 		if err := os.WriteFile(p, []byte("1234"), 0o600); err != nil {
 			t.Fatalf("WriteFile: %v", err)
@@ -226,12 +268,12 @@ func TestEvictOldMaxFilesOnly(t *testing.T) {
 		t.Fatalf("EvictOld: %v", err)
 	}
 
-	for _, evicted := range []string{"a", "b"} {
+	for _, evicted := range names[:2] {
 		if _, err := os.Stat(filepath.Join(dir, evicted)); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("expected %s to be evicted", evicted)
 		}
 	}
-	for _, kept := range []string{"c", "d"} {
+	for _, kept := range names[2:] {
 		if _, err := os.Stat(filepath.Join(dir, kept)); err != nil {
 			t.Fatalf("expected %s to remain: %v", kept, err)
 		}

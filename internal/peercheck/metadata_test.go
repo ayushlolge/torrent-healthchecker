@@ -274,4 +274,30 @@ func TestMetadataFrameCapsAndDeepNesting(t *testing.T) {
 	if res := readInfoResult(&wire{Reader: bytes.NewReader(deep.Bytes())}, hash); res.Bytes != nil || res.Err == nil {
 		t.Fatalf("expected deeply nested metadata rejected with error, got %+v", res)
 	}
+
+	// Deeply nested / duplicate-key / oversized case 1 ut_metadata headers rejected by ValidatePrefix.
+	validInfo := []byte("d6:lengthi4e4:name7:fixture12:piece lengthi4e6:pieces20:")
+	validInfo = append(validInfo, bytes.Repeat([]byte("z"), 20)...)
+	validInfo = append(validInfo, 'e')
+	validHash := sha1.Sum(validInfo)
+	copy(hello[28:], validHash[:])
+	badHeaders := []struct {
+		name   string
+		header string
+	}{
+		{"deeply nested", fmt.Sprintf("d5:extral%s%se8:msg_typei1e5:piecei0e10:total_sizei%dee", strings.Repeat("l", 5), strings.Repeat("e", 5), len(validInfo))},
+		{"duplicate key", fmt.Sprintf("d8:msg_typei1e8:msg_typei1e5:piecei0e10:total_sizei%dee", len(validInfo))},
+		{"oversized header", fmt.Sprintf("d3:pad%d:%s8:msg_typei1e5:piecei0e10:total_sizei%dee", 1100, strings.Repeat("x", 1100), len(validInfo))},
+	}
+	for _, tc := range badHeaders {
+		t.Run("ut_metadata header "+tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			buf.Write(hello)
+			sendFrame(&buf, append([]byte{20, 0}, []byte(fmt.Sprintf("d1:md11:ut_metadatai7ee13:metadata_sizei%dee", len(validInfo)))...))
+			sendFrame(&buf, append([]byte{20, 1}, append([]byte(tc.header), validInfo...)...))
+			if res := readInfoResult(&wire{Reader: bytes.NewReader(buf.Bytes())}, validHash); res.Bytes != nil || res.Err != nil {
+				t.Fatalf("expected bad ut_metadata header %s rejected with empty InfoResult, got %+v", tc.name, res)
+			}
+		})
+	}
 }

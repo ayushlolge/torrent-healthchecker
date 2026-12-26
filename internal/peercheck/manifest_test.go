@@ -71,6 +71,24 @@ func TestManifestHardening(t *testing.T) {
 		}
 	})
 
+	t.Run("duplicate private key rejected", func(t *testing.T) {
+		raw := append([]byte("d6:lengthi4e4:name7:fixture12:piece lengthi4e6:pieces20:"), digest[:]...)
+		raw = append(raw, []byte("7:privatei1e7:privatei0ee")...)
+		if _, err := PublicInfo(raw); err == nil {
+			t.Fatal("expected duplicate private key to be rejected")
+		}
+	})
+
+	for _, privVal := range []string{"i2e", "i-1e", "1:1", "1:0", "le"} {
+		t.Run("non-i0e private value "+privVal, func(t *testing.T) {
+			raw := append([]byte("d6:lengthi4e4:name7:fixture12:piece lengthi4e6:pieces20:"), digest[:]...)
+			raw = append(raw, []byte("7:private"+privVal+"e")...)
+			if _, err := PublicInfo(raw); !errors.Is(err, ErrPrivateTorrent) {
+				t.Fatalf("PublicInfo(private=%s) error = %v, want ErrPrivateTorrent", privVal, err)
+			}
+		})
+	}
+
 	t.Run("deeply nested info dict rejected", func(t *testing.T) {
 		// Depth > 32: 40 nested lists inside an extra field in the info dict.
 		nested := append(bytes.Repeat([]byte("l"), 40), bytes.Repeat([]byte("e"), 40)...)

@@ -62,8 +62,15 @@ func TestIsPublicUnicast(t *testing.T) {
 		{name: "v6_non_2000_3", addr: netip.MustParseAddr("4000::1"), want: false},
 		{name: "v6_teredo", addr: netip.MustParseAddr("2001::1"), want: false},
 		{name: "v6_benchmarking", addr: netip.MustParseAddr("2001:2::1"), want: false},
+		{name: "v6_amt", addr: netip.MustParseAddr("2001:3::1"), want: false},
+		{name: "v6_orchid_deprecated", addr: netip.MustParseAddr("2001:10::1"), want: false},
+		{name: "v6_orchid_v2", addr: netip.MustParseAddr("2001:20::1"), want: false},
+		{name: "v6_drone_remote_id", addr: netip.MustParseAddr("2001:30::1"), want: false},
 		{name: "v6_documentation", addr: netip.MustParseAddr("2001:db8::1"), want: false},
 		{name: "v6_6to4", addr: netip.MustParseAddr("2002::1"), want: false},
+		{name: "v6_doc_rfc9637", addr: netip.MustParseAddr("3fff::1"), want: false},
+		{name: "v6_zoned_link_local", addr: netip.MustParseAddr("fe80::1%eth0"), want: false},
+		{name: "v6_zoned_global", addr: netip.MustParseAddr("2606:4700::1%lo"), want: false},
 	}
 
 	for _, tc := range tests {
@@ -194,6 +201,17 @@ func TestDialPublicRejectsNonPublicAndBadInputs(t *testing.T) {
 		}
 		if strings.TrimSpace(err.Error()) == "" {
 			t.Fatalf("DialPublic(%q) returned empty error", addr)
+		}
+	}
+
+	for _, network := range []string{"udp", "udp4", "udp6", "ip"} {
+		conn, err := DialPublic(ctx, network, "1.1.1.1:53")
+		if err == nil {
+			conn.Close()
+			t.Fatalf("DialPublic(%q) succeeded unexpectedly", network)
+		}
+		if !strings.Contains(err.Error(), "unsupported network") {
+			t.Fatalf("DialPublic(%q) error = %v, want unsupported network", network, err)
 		}
 	}
 }

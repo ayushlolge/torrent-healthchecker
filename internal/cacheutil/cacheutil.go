@@ -6,9 +6,19 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"time"
 )
+
+var cachedTorrentNameRe = regexp.MustCompile(`^[0-9a-f]{40}\.torrent$`)
+
+func isUNCOrDevicePath(path string) bool {
+	if len(path) < 2 {
+		return false
+	}
+	return (path[0] == '\\' || path[0] == '/') && (path[1] == '\\' || path[1] == '/')
+}
 
 const (
 	// DefaultMetadataMaxAge is the default retention period for cached metadata files.
@@ -24,6 +34,9 @@ const (
 // to the executable if os.UserCacheDir fails.
 func Dir() (string, error) {
 	if custom := os.Getenv("THC_CACHE_DIR"); custom != "" {
+		if !filepath.IsAbs(custom) {
+			return "", fmt.Errorf("THC_CACHE_DIR must be an absolute path")
+		}
 		return custom, nil
 	}
 	if base, err := os.UserCacheDir(); err == nil && base != "" {
@@ -59,6 +72,9 @@ func ReadBoundedFile(path string, maxBytes int64) ([]byte, error) {
 	if maxBytes < 0 {
 		return nil, fmt.Errorf("invalid maxBytes %d", maxBytes)
 	}
+	if isUNCOrDevicePath(path) {
+		return nil, fmt.Errorf("refusing UNC or device path %q", path)
+	}
 	info, err := os.Lstat(path)
 	if err != nil {
 		return nil, err
@@ -91,6 +107,9 @@ func ReadBoundedFile(path string, maxBytes int64) ([]byte, error) {
 
 // WriteAtomic writes data to path atomically via a temporary file in the target directory.
 func WriteAtomic(path string, data []byte) error {
+	if isUNCOrDevicePath(path) {
+		return fmt.Errorf("refusing UNC or device path %q", path)
+	}
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -147,6 +166,9 @@ func EvictOld(dir string, maxAge time.Duration, maxFiles int, maxTotalBytes int6
 	var totalBytes int64
 
 	for _, entry := range entries {
+		if !cachedTorrentNameRe.MatchString(entry.Name()) {
+			continue
+		}
 		fullPath := filepath.Join(dir, entry.Name())
 		info, err := os.Lstat(fullPath)
 		if err != nil {

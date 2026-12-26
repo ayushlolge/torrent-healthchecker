@@ -233,7 +233,7 @@ func prepareTracker(raw string) (preparedTracker, bool) {
 			return preparedTracker{}, false
 		}
 		return preparedTracker{
-			original: raw,
+			original: redactTrackerURL(u),
 			scheme:   "udp",
 			host:     u.Hostname(),
 			port:     port,
@@ -250,7 +250,7 @@ func prepareTracker(raw string) (preparedTracker, bool) {
 			return preparedTracker{}, false
 		}
 		return preparedTracker{
-			original:  raw,
+			original:  redactTrackerURL(u),
 			scheme:    scheme,
 			scrapeURL: scrapeURL,
 			key:       canonicalTrackerKey(u),
@@ -260,6 +260,14 @@ func prepareTracker(raw string) (preparedTracker, bool) {
 	}
 }
 
+func redactTrackerURL(u *url.URL) string {
+	clean := *u
+	clean.RawQuery = ""
+	clean.ForceQuery = false
+	clean.Fragment = ""
+	return clean.String()
+}
+
 func deriveHTTPScrapeURL(u *url.URL) (*url.URL, bool) {
 	idx := strings.LastIndexByte(u.Path, '/')
 	if idx < 0 || u.Path[idx+1:] != "announce" {
@@ -267,6 +275,8 @@ func deriveHTTPScrapeURL(u *url.URL) (*url.URL, bool) {
 	}
 	out := *u
 	out.Path = u.Path[:idx+1] + "scrape"
+	out.RawQuery = ""
+	out.ForceQuery = false
 	if u.RawPath != "" {
 		rawIdx := strings.LastIndexByte(u.RawPath, '/')
 		if rawIdx < 0 || u.RawPath[rawIdx+1:] != "announce" {
@@ -308,11 +318,30 @@ func validHTTPURL(u *url.URL) bool {
 	return scheme == "http" || scheme == "https"
 }
 
+func hasTrailingScrape(p string) bool {
+	idx := strings.LastIndexByte(p, '/')
+	return idx >= 0 && p[idx+1:] == "scrape"
+}
+
 func checkRedirect(req *http.Request, via []*http.Request) error {
-	if req.Method != http.MethodGet || len(via) > maxRedirects || !validHTTPURL(req.URL) {
+	if req.Method != http.MethodGet || len(via) == 0 || len(via) > maxRedirects || !validHTTPURL(req.URL) {
 		return http.ErrUseLastResponse
 	}
 	if req.Response != nil && strings.Contains(req.Response.Header.Get("Location"), "#") {
+		return http.ErrUseLastResponse
+	}
+	if port := req.URL.Port(); port != "" {
+		if _, ok := parsePort(port); !ok {
+			return http.ErrUseLastResponse
+		}
+	}
+	if !hasTrailingScrape(req.URL.Path) {
+		return http.ErrUseLastResponse
+	}
+	if req.URL.RawPath != "" && !hasTrailingScrape(req.URL.RawPath) {
+		return http.ErrUseLastResponse
+	}
+	if via[0].URL == nil || !strings.EqualFold(req.URL.Host, via[0].URL.Host) {
 		return http.ErrUseLastResponse
 	}
 	for _, prev := range via {

@@ -30,10 +30,11 @@ type workerRequest struct {
 }
 
 type workerSample struct {
-	ctx    context.Context
-	cancel context.CancelFunc
-	state  *inspection
-	used   bool
+	ctx         context.Context
+	cancel      context.CancelFunc
+	state       *inspection
+	used        bool
+	loadingMeta bool
 }
 
 // runWorker retains only a routing table and the current comparison's samples.
@@ -148,25 +149,41 @@ func serveWorker(parent context.Context, in io.Reader, out io.Writer, check func
 			}()
 		case "metadata":
 			job := jobs[req.Sample]
-			if job == nil || job.state == nil || job.used {
+			if job == nil || job.state == nil || job.used || job.ctx.Err() != nil || job.loadingMeta {
 				mu.Unlock()
 				send(req.ID, "error", "Sample unavailable for metadata")
 				continue
 			}
+			job.loadingMeta = true
 			expected := job.state.parsed.InfoHash
-			reqID, sampleID, torrentPath := req.ID, req.Sample, req.Torrent
+			reqID, sampleID, torrentPath, jobCtx := req.ID, req.Sample, req.Torrent, job.ctx
 			workers.Add(1)
 			mu.Unlock()
 			go func() {
 				defer workers.Done()
+				releaseLoading := func() {
+					mu.Lock()
+					job.loadingMeta = false
+					mu.Unlock()
+				}
+				select {
+				case slots <- struct{}{}:
+				case <-jobCtx.Done():
+					releaseLoading()
+					send(reqID, "error", "Sample unavailable for metadata")
+					return
+				}
+				defer func() { <-slots }()
 				mi, info, err := loadPublicTorrentFn(torrentPath, &expected)
 				if err != nil {
+					releaseLoading()
 					send(reqID, "error", err.Error())
 					return
 				}
 				mu.Lock()
+				job.loadingMeta = false
 				current := jobs[sampleID]
-				if current != job || job.state == nil || job.used {
+				if current != job || job.state == nil || job.used || job.ctx.Err() != nil {
 					mu.Unlock()
 					send(reqID, "error", "Sample unavailable for metadata")
 					return

@@ -488,3 +488,87 @@ func TestWorkerAttachTorrentDoesNotBlockConcurrentDrop(t *testing.T) {
 	<-done
 	outputR.Close()
 }
+
+func TestWorkerRejectsConcurrentRepeatedMetadataForSameSample(t *testing.T) {
+	origLoad := loadPublicTorrentFn
+	t.Cleanup(func() { loadPublicTorrentFn = origLoad })
+
+	var calls atomic.Int32
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	loadPublicTorrentFn = func(path string, expected *[20]byte) (*metainfo.MetaInfo, metainfo.Info, error) {
+		n := calls.Add(1)
+		if n == 1 {
+			close(entered)
+			<-release
+			return nil, metainfo.Info{}, fmt.Errorf("temporary failure")
+		}
+		return &metainfo.MetaInfo{}, metainfo.Info{}, nil
+	}
+
+	inputR, inputW := io.Pipe()
+	outputR, outputW := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		done <- serveWorker(context.Background(), inputR, outputW, func(context.Context, inspectInput) (*inspection, error) {
+			return &inspection{}, nil
+		})
+		outputW.Close()
+	}()
+	enc := json.NewEncoder(inputW)
+	replies := make(chan map[string]any, 16)
+	go func() {
+		sc := bufio.NewScanner(outputR)
+		for sc.Scan() {
+			var v map[string]any
+			_ = json.Unmarshal(sc.Bytes(), &v)
+			replies <- v
+		}
+		close(replies)
+	}()
+	read := func() map[string]any {
+		t.Helper()
+		select {
+		case v := <-replies:
+			return v
+		case <-time.After(time.Second):
+			t.Fatal("timed out waiting for worker reply")
+			return nil
+		}
+	}
+
+	enc.Encode(workerRequest{ID: 1, Action: "sample", Magnet: "a"})
+	read()
+
+	enc.Encode(workerRequest{ID: 2, Action: "metadata", Sample: 1, Torrent: "a.torrent"})
+	<-entered
+
+	// Repeated metadata calls while #2 is still running must be rejected immediately.
+	enc.Encode(workerRequest{ID: 3, Action: "metadata", Sample: 1, Torrent: "a.torrent"})
+	enc.Encode(workerRequest{ID: 4, Action: "metadata", Sample: 1, Torrent: "a.torrent"})
+	for _, wantID := range []float64{3, 4} {
+		r := read()
+		if r["id"] != wantID || r["error"] != "Sample unavailable for metadata" {
+			t.Fatalf("expected immediate rejection for repeated metadata, got %#v", r)
+		}
+	}
+	if calls.Load() != 1 {
+		close(release)
+		t.Fatalf("expected only 1 loadPublicTorrentFn call, got %d", calls.Load())
+	}
+
+	close(release)
+	if r := read(); r["id"] != float64(2) || r["error"] != "temporary failure" {
+		t.Fatalf("expected error from first metadata load, got %#v", r)
+	}
+
+	// After the first load finishes, a retry is allowed.
+	enc.Encode(workerRequest{ID: 5, Action: "metadata", Sample: 1, Torrent: "b.torrent"})
+	if r := read(); r["id"] != float64(5) || r["report"] == nil {
+		t.Fatalf("expected retry metadata load to succeed, got %#v", r)
+	}
+
+	inputW.Close()
+	<-done
+	outputR.Close()
+}

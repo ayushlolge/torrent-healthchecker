@@ -545,3 +545,18 @@ func TestPrivateTorrentCancelsScrapeEarly(t *testing.T) {
 		t.Fatalf("ErrPrivateTorrent took too long to cancel scrape: %v", elapsed)
 	}
 }
+
+func TestInspectStopsAndReturnsMetadataError(t *testing.T) {
+	metaErr := errors.New("rejected matching metadata fixture")
+	state, err := inspectWithMetadata(context.Background(), inspectInput{
+		Magnet:  "magnet:?xt=urn:btih:0123456789012345678901234567890123456789",
+		Session: true,
+	}, func(ctx context.Context, hash [20]byte, options discovery.Options) (discovery.Result, error) {
+		return discovery.Result{}, nil
+	}, func(ctx context.Context, hash [20]byte, peers <-chan discovery.Peer) peercheck.InfoResult {
+		return peercheck.InfoResult{Err: metaErr}
+	})
+	if state != nil || !errors.Is(err, metaErr) {
+		t.Fatalf("expected metaErr, got state=%v err=%v", state, err)
+	}
+}

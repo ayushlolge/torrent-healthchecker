@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/bencodeguard"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/magnet"
+	"github.com/torrent-healthchecker/torrent-healthchecker/internal/netutil"
 	"github.com/torrent-healthchecker/torrent-healthchecker/internal/peercheck"
 )
 
@@ -21,6 +23,30 @@ const (
 	maxMergedTrackers = 128
 	maxMergedWebSeeds = 32
 )
+
+var allowedOuterTorrentKeys = map[string]struct{}{
+	"info":          {},
+	"announce":      {},
+	"announce-list": {},
+	"url-list":      {},
+	"comment":       {},
+	"created by":    {},
+	"creation date": {},
+	"encoding":      {},
+}
+
+func validPort(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	port, err := strconv.Atoi(s)
+	return err == nil && port >= 1 && port <= 65535
+}
 
 func hasControlChar(s string) bool {
 	for i := 0; i < len(s); i++ {
@@ -60,7 +86,7 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 	tiers := [][]string{}
 	displayName := ""
 	add := func(dest *[]string, seen map[string]struct{}, limit int, raw string, tracker bool) {
-		if len(*dest) >= limit || hasControlChar(raw) {
+		if len(*dest) >= limit || hasControlChar(raw) || strings.Contains(raw, "#") {
 			return
 		}
 		u, err := url.Parse(raw)
@@ -71,10 +97,14 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 			return
 		}
 		if tracker && u.Scheme == "udp" {
-			port, err := strconv.Atoi(u.Port())
-			if err != nil || port < 1 || port > 65535 {
+			if !validPort(u.Port()) {
 				return
 			}
+		} else if u.Port() != "" && !validPort(u.Port()) {
+			return
+		}
+		if addr, err := netip.ParseAddr(u.Hostname()); err == nil && !netutil.IsPublicUnicast(addr) {
+			return
 		}
 		key := normalizedURLKey(u)
 		if _, dup := seen[key]; dup {
@@ -112,6 +142,11 @@ func mergeMetadata(in io.Reader, out io.Writer) error {
 		if i == 0 {
 			if err = bencode.Unmarshal(raw, &outer); err != nil {
 				return err
+			}
+			for key := range outer {
+				if _, ok := allowedOuterTorrentKeys[key]; !ok {
+					delete(outer, key)
+				}
 			}
 			legacy := []string{}
 			add(&legacy, make(map[string]struct{}, 1), 1, mi.Announce, true)

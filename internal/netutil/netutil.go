@@ -7,6 +7,12 @@ import (
 	"net"
 	"net/netip"
 	"strconv"
+	"time"
+)
+
+const (
+	maxDialPublicIPs    = 8
+	maxPerIPDialTimeout = 2 * time.Second
 )
 
 var (
@@ -25,14 +31,19 @@ var (
 	blockedV6Prefixes    = []netip.Prefix{
 		netip.MustParsePrefix("2001::/32"),     // Teredo
 		netip.MustParsePrefix("2001:2::/48"),   // Benchmarking
+		netip.MustParsePrefix("2001:3::/32"),   // AMT
+		netip.MustParsePrefix("2001:10::/28"),  // Deprecated ORCHID
+		netip.MustParsePrefix("2001:20::/28"),  // ORCHIDv2
+		netip.MustParsePrefix("2001:30::/28"),  // Drone Remote ID
 		netip.MustParsePrefix("2001:db8::/32"), // Documentation
 		netip.MustParsePrefix("2002::/16"),     // 6to4
+		netip.MustParsePrefix("3fff::/20"),     // Documentation (RFC 9637)
 	}
 )
 
 // IsPublicUnicast reports whether addr is a globally routable public unicast IP.
 func IsPublicUnicast(addr netip.Addr) bool {
-	if !addr.IsValid() {
+	if !addr.IsValid() || addr.Zone() != "" {
 		return false
 	}
 	addr = addr.Unmap()
@@ -91,6 +102,11 @@ func ParseCanonicalPeer(ip string, port int) (string, bool) {
 // DialPublic resolves address, filters out non-public-unicast IPs, and dials
 // the validated IP directly to prevent DNS-rebinding attacks.
 func DialPublic(ctx context.Context, network, address string) (net.Conn, error) {
+	switch network {
+	case "tcp", "tcp4", "tcp6":
+	default:
+		return nil, fmt.Errorf("unsupported network %q", network)
+	}
 	host, portStr, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, fmt.Errorf("invalid address %q: %w", address, err)
@@ -110,6 +126,9 @@ func DialPublic(ctx context.Context, network, address string) (net.Conn, error) 
 		ip = ip.Unmap()
 		if IsPublicUnicast(ip) {
 			public = append(public, ip)
+			if len(public) == maxDialPublicIPs {
+				break
+			}
 		}
 	}
 	if len(public) == 0 {
@@ -119,8 +138,23 @@ func DialPublic(ctx context.Context, network, address string) (net.Conn, error) 
 	dialer := &net.Dialer{}
 	var errs []error
 	for _, ip := range public {
+		if ctx.Err() != nil {
+			errs = append(errs, ctx.Err())
+			break
+		}
+		attemptTimeout := maxPerIPDialTimeout
+		if deadline, ok := ctx.Deadline(); ok {
+			remaining := time.Until(deadline)
+			if remaining <= 0 {
+				errs = append(errs, context.DeadlineExceeded)
+				break
+			}
+			attemptTimeout = min(attemptTimeout, remaining)
+		}
+		attemptCtx, cancelAttempt := context.WithTimeout(ctx, attemptTimeout)
 		target := netip.AddrPortFrom(ip, uint16(port)).String()
-		conn, dialErr := dialer.DialContext(ctx, network, target)
+		conn, dialErr := dialer.DialContext(attemptCtx, network, target)
+		cancelAttempt()
 		if dialErr == nil {
 			return conn, nil
 		}
